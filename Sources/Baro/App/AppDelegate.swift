@@ -1,0 +1,57 @@
+import AppKit
+
+final class AppDelegate: NSObject, NSApplicationDelegate {
+    private var sampler: Sampler?
+    private var statusItem: StatusItemController?
+    private var menuController: MenuController?
+    private var temperatures: Temperatures?
+    private var settingsWindow: SettingsWindowController?
+    private var defaultsObserver: NSObjectProtocol?
+
+    func applicationDidFinishLaunching(_ notification: Notification) {
+        let profile = HardwareProfile.read()
+        Settings.applyAppearance()
+        let temperatures = Temperatures(modelIdentifier: profile.modelIdentifier)
+        temperatures.discover()   // first launch on a Mac: finds the sensors in the background
+        let modules = ModuleRegistry.makeModules(profile: profile, temperatures: temperatures)
+        guard let cpu = modules.compactMap({ $0 as? CPUModule }).first else { return }
+
+        let menuController = MenuController(profile: profile, modules: modules)
+        let statusItem = StatusItemController(cpu: cpu, menu: menuController.menu)
+        // Both icon styles (moving graph, core bars) only need the CPU while the menu is closed.
+        let sampler = Sampler(modules: modules, iconModules: [cpu])
+
+        menuController.onOpen = { [weak sampler] in sampler?.setLevel(.menu) }
+        menuController.onClose = { [weak sampler] in sampler?.setLevel(.icon) }
+        menuController.onPanelChange = { [weak sampler] moduleID in sampler?.setPanel(moduleID) }
+        let settingsWindow = SettingsWindowController(profile: profile)
+        menuController.onOpenSettings = { [weak settingsWindow] in settingsWindow?.show() }
+        // A changed setting shows straight away: the icon now, not at the next tick, and the
+        // light/dark choice in the Settings window, the menu and the side panels.
+        defaultsObserver = NotificationCenter.default.addObserver(forName: UserDefaults.didChangeNotification,
+                                                                  object: nil, queue: .main) { [weak statusItem, weak menuController, weak sampler] _ in
+            statusItem?.refresh()
+            Settings.applyAppearance()
+            menuController?.applyAppearance()
+            sampler?.reschedule()   // a new update speed takes effect now, not at the old time
+        }
+        sampler.onTick = { [weak statusItem, weak menuController] in
+            statusItem?.refresh()
+            menuController?.refreshIfOpen()
+        }
+        sampler.start()
+
+        self.temperatures = temperatures
+        self.settingsWindow = settingsWindow
+        self.sampler = sampler
+        self.statusItem = statusItem
+        self.menuController = menuController
+    }
+
+    /// Baro has no Dock icon, so opening it again (from Applications or Spotlight)
+    /// while it runs brings up its Settings window.
+    func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
+        settingsWindow?.show()
+        return true
+    }
+}

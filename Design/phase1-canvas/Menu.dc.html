@@ -1,0 +1,182 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Barometer menu with the RAM panel open</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="position: relative; width: 660px; height: 800px; overflow: hidden; background: {{t.desk}}; color: {{t.ink}}; font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', system-ui, 'Segoe UI', sans-serif; font-size: 13px; line-height: 16px">
+<h1 style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); margin: 0">Barometer menu with the RAM row hovered</h1>
+<div style="position: absolute; left: 0; top: 0; right: 0; height: 30px; box-sizing: border-box; padding: 0 14px; background: {{t.bar}}; color: {{t.barInk}}; display: flex; align-items: center; gap: 18px">
+<span style="font-weight: 700">Finder</span>
+<span>File</span>
+<span>Edit</span>
+<span>View</span>
+<span>Go</span>
+<span>Window</span>
+<span>Help</span>
+<div style="flex: 1"></div>
+<div style="display: flex; align-items: flex-end; gap: 1.5px; padding: 3px 7px; border-radius: 5px; background: {{t.press}}">
+<sc-for list="{{icon}}" as="bar" hint-placeholder-count="4">
+<div style="position: relative; width: 3px; height: 16px; border-radius: 1px; background: {{bar.track}}; overflow: hidden">
+<div style="position: absolute; left: 0; right: 0; bottom: 0; height: {{bar.h}}px; background: {{bar.fill}}"></div>
+</div>
+</sc-for>
+</div>
+<svg viewBox="0 0 24 24" aria-hidden="true" style="flex: none; width: 16px; height: 16px; fill: none; stroke: {{t.barInk}}; stroke-width: 2.2px; stroke-linecap: round">
+<path d="M2.5 9.2a14 14 0 0 1 19 0"></path>
+<path d="M5.6 12.6a9.6 9.6 0 0 1 12.8 0"></path>
+<path d="M8.7 16a5 5 0 0 1 6.6 0"></path>
+<circle cx="12" cy="19.3" r="1.3" style="fill: {{t.barInk}}; stroke: none"></circle>
+</svg>
+<span style="font-variant-numeric: tabular-nums">Fri 4 Dec 09:41</span>
+</div>
+<div style="position: absolute; top: 34px; right: 8px; width: 300px; box-sizing: border-box; padding: 5px 0; border-radius: 10px; background: {{t.surf}}; border: 1px solid {{t.border}}; box-shadow: {{t.shadow}}">
+<div style="padding: 8px 14px 10px; display: flex; flex-direction: column; gap: 2px">
+<div style="font-weight: 600">MacBook Pro</div>
+<div style="font-size: 11px; line-height: 14px; color: {{t.ink2}}">Apple M5 Pro · 18 cores · 48 GB</div>
+</div>
+<div style="height: 1px; margin: 5px 14px; background: {{t.sep}}"></div>
+<sc-for list="{{rows}}" as="row" hint-placeholder-count="4">
+<div style="margin: 0 5px; padding: 7px 9px 8px; border-radius: 6px; background: {{row.bg}}; display: flex; flex-direction: column; gap: 6px">
+<div style="display: flex; align-items: center; gap: 8px">
+<span style="flex: none; width: 34px; font-weight: 600; color: {{row.ink}}">{{row.name}}</span>
+<span style="flex: 1; min-width: 0; font-size: 11px; line-height: 14px; color: {{row.ink2}}; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{row.detail}}</span>
+<span style="font-weight: 600; color: {{row.ink}}; font-variant-numeric: tabular-nums">{{row.value}}</span>
+<svg viewBox="0 0 8 12" aria-hidden="true" style="flex: none; width: 6px; height: 10px; fill: none; stroke: {{row.ink2}}; stroke-width: 1.6px; stroke-linecap: round; stroke-linejoin: round"><path d="M2 1.5 6.5 6 2 10.5"></path></svg>
+</div>
+<div style="height: 4px; border-radius: 2px; background: {{row.track}}; overflow: hidden"><div style="width: {{row.w}}; height: 4px; border-radius: 2px; background: {{row.fill}}"></div></div>
+</div>
+</sc-for>
+<div style="height: 1px; margin: 5px 14px; background: {{t.sep}}"></div>
+<div style="margin: 0 5px; padding: 3px 9px; display: flex; justify-content: space-between"><span>Settings…</span><span style="color: {{t.ink2}}">⌘,</span></div>
+<div style="margin: 0 5px; padding: 3px 9px; display: flex; justify-content: space-between"><span>Quit Barometer</span><span style="color: {{t.ink2}}">⌘Q</span></div>
+</div>
+<div style="position: absolute; top: 136px; right: 310px; width: 320px; box-sizing: border-box; padding: 14px 16px 16px; border-radius: 10px; background: {{t.surf}}; border: 1px solid {{t.border}}; box-shadow: {{t.shadow}}; display: flex; flex-direction: column; gap: 14px">
+<div style="display: flex; align-items: baseline; justify-content: space-between">
+<span style="font-size: 15px; line-height: 18px; font-weight: 700">RAM</span>
+<span style="font-size: 12px; color: {{t.ink2}}">48 GB in this Mac</span>
+</div>
+<div style="display: flex; justify-content: space-between">
+<div style="width: 136px; display: flex; flex-direction: column; align-items: center; gap: 4px">
+<div style="position: relative; width: 136px; height: 76px">
+<svg viewBox="0 0 136 76" aria-hidden="true" style="position: absolute; left: 0; top: 0; width: 136px; height: 76px; fill: none; stroke-width: 11px">
+<path d="{{gauge.track}}" style="stroke: {{t.track}}"></path>
+<path d="{{gauge.pressure}}" style="stroke: {{t.accent}}"></path>
+</svg>
+<div style="position: absolute; left: 0; right: 0; bottom: 4px; text-align: center; font-size: 22px; line-height: 26px; font-weight: 700">17%</div>
+</div>
+<div style="font-size: 12px; font-weight: 600">Pressure</div>
+<div style="font-size: 11px; line-height: 14px; color: {{t.ink2}}">Normal</div>
+</div>
+<div style="width: 136px; display: flex; flex-direction: column; align-items: center; gap: 4px">
+<div style="position: relative; width: 136px; height: 76px">
+<svg viewBox="0 0 136 76" aria-hidden="true" style="position: absolute; left: 0; top: 0; width: 136px; height: 76px; fill: none; stroke-width: 11px">
+<path d="{{gauge.app}}" style="stroke: {{t.accent}}"></path>
+<path d="{{gauge.wired}}" style="stroke: {{t.s2}}"></path>
+<path d="{{gauge.comp}}" style="stroke: {{t.s3}}"></path>
+<path d="{{gauge.free}}" style="stroke: {{t.free}}"></path>
+</svg>
+<div style="position: absolute; left: 0; right: 0; bottom: 4px; text-align: center; font-size: 22px; line-height: 26px; font-weight: 700">50%</div>
+</div>
+<div style="font-size: 12px; font-weight: 600">Used</div>
+<div style="font-size: 11px; line-height: 14px; color: {{t.ink2}}">23.9 of 48 GB</div>
+</div>
+</div>
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 20px; row-gap: 6px; font-size: 12px">
+<div style="display: flex; align-items: center; gap: 7px"><span style="flex: none; width: 8px; height: 8px; border-radius: 4px; background: {{t.accent}}"></span><span style="flex: 1">App</span><span style="font-weight: 600; font-variant-numeric: tabular-nums">15.9 GB</span></div>
+<div style="display: flex; align-items: center; gap: 7px"><span style="flex: none; width: 8px; height: 8px; border-radius: 4px; background: {{t.s2}}"></span><span style="flex: 1">Wired</span><span style="font-weight: 600; font-variant-numeric: tabular-nums">3.6 GB</span></div>
+<div style="display: flex; align-items: center; gap: 7px"><span style="flex: none; width: 8px; height: 8px; border-radius: 4px; background: {{t.s3}}"></span><span style="flex: 1">Compressed</span><span style="font-weight: 600; font-variant-numeric: tabular-nums">4.4 GB</span></div>
+<div style="display: flex; align-items: center; gap: 7px"><span style="flex: none; width: 8px; height: 8px; box-sizing: border-box; border-radius: 4px; border: 1.5px solid {{t.ink2}}"></span><span style="flex: 1">Free</span><span style="font-weight: 600; font-variant-numeric: tabular-nums">24.1 GB</span></div>
+</div>
+<div style="display: flex; flex-direction: column; gap: 6px">
+<div style="font-size: 11px; line-height: 14px; font-weight: 600; color: {{t.ink2}}">Pressure, last 10 minutes</div>
+<div style="display: flex; align-items: flex-end; gap: 6px">
+<svg viewBox="0 0 250 44" aria-hidden="true" style="flex: none; width: 250px; height: 44px">
+<path d="M 0 41.5 L 250 41.5" style="fill: none; stroke: {{t.hair}}; stroke-width: 1px"></path>
+<path d="{{area}}" style="fill: {{t.wash}}; stroke: none"></path>
+<path d="{{line}}" style="fill: none; stroke: {{t.accent}}; stroke-width: 2px; stroke-linejoin: round; stroke-linecap: round"></path>
+<circle cx="{{end.x}}" cy="{{end.y}}" r="4" style="fill: {{t.accent}}; stroke: {{t.surf}}; stroke-width: 2px"></circle>
+</svg>
+<span style="font-size: 11px; line-height: 14px; font-weight: 600; font-variant-numeric: tabular-nums">17%</span>
+</div>
+</div>
+<div style="display: flex; flex-direction: column; gap: 6px">
+<div style="font-size: 11px; line-height: 14px; font-weight: 600; color: {{t.ink2}}">Busiest apps</div>
+<div style="display: flex; flex-direction: column; gap: 2px">
+<sc-for list="{{apps}}" as="app" hint-placeholder-count="6">
+<div style="display: flex; align-items: center; gap: 9px; height: 22px">
+<span style="flex: none; width: 18px; height: 18px; border-radius: 5px; background: {{app.tile}}; color: {{app.tileInk}}; font-size: 10px; font-weight: 700; display: flex; align-items: center; justify-content: center">{{app.i}}</span>
+<span style="flex: 1">{{app.n}}</span>
+<span style="font-size: 12px; font-variant-numeric: tabular-nums">{{app.v}}</span>
+</div>
+</sc-for>
+</div>
+</div>
+<div style="display: flex; flex-direction: column; gap: 6px">
+<div style="display: flex; justify-content: space-between; font-size: 12px"><span style="font-weight: 600">Swap</span><span style="color: {{t.ink2}}; font-variant-numeric: tabular-nums">3.6 MB of 1.0 GB</span></div>
+<div style="height: 4px; border-radius: 2px; background: {{t.track}}; overflow: hidden"><div style="width: 3px; height: 4px; background: {{t.accent}}"></div></div>
+</div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"dark":{"editor":"boolean","default":true},"$preview":{"width":660,"height":800}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const dark = this.props.dark ?? true;
+    const t = dark ? {
+      desk: '#2b2f36', bar: '#1e1f22', barInk: '#f2f2f4', press: 'rgba(255,255,255,0.16)',
+      surf: '#232326', border: 'rgba(255,255,255,0.12)', shadow: '0 14px 36px rgba(0,0,0,0.5)',
+      ink: '#f2f2f4', ink2: '#a4a4ab', sep: 'rgba(255,255,255,0.10)', hair: '#3a3a3e',
+      accent: '#338ced', track: '#2b3f5c', wash: 'rgba(51,140,237,0.14)', s2: '#e76624', s3: '#00a888', free: '#3a3a3f',
+      hl: '#2f6fd6', hlTrack: 'rgba(255,255,255,0.3)', tile: '#3a3a3f', tileInk: '#e6e6ea'
+    } : {
+      desk: '#c9ced6', bar: '#e9ebef', barInk: '#1d1d1f', press: 'rgba(0,0,0,0.12)',
+      surf: '#f4f4f6', border: 'rgba(0,0,0,0.14)', shadow: '0 14px 36px rgba(0,0,0,0.22)',
+      ink: '#1d1d1f', ink2: '#5f5f66', sep: 'rgba(0,0,0,0.10)', hair: '#d6d6db',
+      accent: '#257de0', track: '#cfe0f7', wash: 'rgba(37,125,224,0.12)', s2: '#f47230', s3: '#00b894', free: '#dedee3',
+      hl: '#2a6fd9', hlTrack: 'rgba(255,255,255,0.32)', tile: '#e2e2e7', tileInk: '#3a3a40'
+    };
+    const icon = [12, 50, 40, 16].map((v) => ({ h: Math.round((v / 100) * 16), fill: t.accent, track: t.track }));
+    const rows = [
+      { name: 'CPU', detail: '46° · 3.54 GHz', value: '12%', pct: 12 },
+      { name: 'RAM', detail: '23.9 of 48 GB · pressure 17%', value: '50%', pct: 50, on: true },
+      { name: 'SSD', detail: '564 GB free · 35°', value: '40%', pct: 40 },
+      { name: 'GPU', detail: '45° · memory 7%', value: '16%', pct: 16 }
+    ].map((r) => Object.assign({}, r, {
+      bg: r.on ? t.hl : 'transparent', ink: r.on ? '#ffffff' : t.ink, ink2: r.on ? '#ffffff' : t.ink2,
+      fill: r.on ? '#ffffff' : t.accent, track: r.on ? t.hlTrack : t.track, w: r.pct + '%'
+    }));
+    const pt = (f) => {
+      const a = Math.PI * (1 - f);
+      return (68 + 56 * Math.cos(a)).toFixed(2) + ' ' + (70 - 56 * Math.sin(a)).toFixed(2);
+    };
+    const arc = (f0, f1) => 'M ' + pt(f0) + ' A 56 56 0 0 1 ' + pt(f1);
+    const gap = 2 / (Math.PI * 56);
+    const a1 = 15.9 / 48, a2 = a1 + 3.6 / 48, a3 = a2 + 4.4 / 48;
+    const gauge = {
+      track: arc(0, 1), pressure: arc(0, 0.17),
+      app: arc(0, a1 - gap / 2), wired: arc(a1 + gap / 2, a2 - gap / 2),
+      comp: arc(a2 + gap / 2, a3 - gap / 2), free: arc(a3 + gap / 2, 1)
+    };
+    const hv = [14, 15, 15, 16, 18, 17, 16, 15, 15, 16, 19, 21, 20, 18, 17, 16, 16, 15, 15, 16, 17, 18, 18, 17, 16, 16, 17, 19, 22, 24, 21, 19, 18, 17, 17, 16, 17, 17, 18, 17];
+    const n = hv.length;
+    const xy = hv.map((v, i) => [6 + (i * 238) / (n - 1), 41 - (v / 100) * 36]);
+    const line = 'M ' + xy.map((p) => p[0].toFixed(1) + ' ' + p[1].toFixed(1)).join(' L ');
+    const area = line + ' L 244 41 L 6 41 Z';
+    const end = { x: xy[n - 1][0].toFixed(1), y: xy[n - 1][1].toFixed(1) };
+    const apps = [['Safari', '9.0 GB'], ['Photos', '1.7 GB'], ['WindowServer', '1.4 GB'], ['Mail', '978 MB'], ['Music', '833 MB'], ['Notes', '639 MB']]
+      .map((a) => ({ n: a[0], v: a[1], i: a[0].charAt(0), tile: t.tile, tileInk: t.tileInk }));
+    return { t: t, icon: icon, rows: rows, gauge: gauge, line: line, area: area, end: end, apps: apps };
+  }
+}
+</script>
+</body>
+</html>

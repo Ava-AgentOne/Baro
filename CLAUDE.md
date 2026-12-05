@@ -1,0 +1,247 @@
+# Baro — rules for Claude sessions
+
+**What this is:** a native macOS menu bar app. The menu bar icon shows live activity as
+bars (style B: a moving CPU graph; style D: one heat-coloured bar per core); a click opens a menu with one row per reading; hovering a row opens a side
+panel. Started 2026-12-04 as "Barometer"; renamed **Baro** on 2026-12-05 (the owner wanted a short
+name). **Status: Phase 4 done, v0.7.5 installed 2026-12-05: Settings, start at login, the name Baro,
+the app icon (the Dial on grey), an icon beside each menu row, and the fixes from a full audit (DEV-LOG). Next: Phase 5, the GitHub release, on the owner's go-ahead.** Roadmap and history: `DEV-LOG.md`. Plain-language overview for the owner:
+`README.md`.
+
+**Target Macs:** the current MacBook Pro (Apple M5 Pro, Mac17,8, 6 Super + 12
+Performance cores, 20-core GPU, 48 GB, macOS 27.0.1) and a planned Mac Studio (M5 Max).
+The same build must run on both without code changes.
+
+## Working rules
+
+1. **Pictures first.** Every new screen, panel or icon style is shown as a mockup and
+   approved before it is built. Approved mockups go in `Design/` (Phase 1 sources:
+   `Design/phase1-canvas/`); the canvas link and the decisions are in `Design/README.md`.
+2. **Log each phase in `DEV-LOG.md` as it lands** (what was done, how it was checked,
+   what is still open) and keep the capability inventory below current. The owner
+   reads this folder, not git.
+3. **Plain language** in README, DEV-LOG summaries and chat: describe what appears on
+   screen, not the code.
+4. **Keep the folder publishable.** No personal names, email addresses or home-network
+   addresses in code, comments, commit messages or the built app. The repo-local git
+   identity is the GitHub noreply address (set 2026-12-05): check `git config
+   user.email` before every commit. Commit only when the owner asks.
+5. **Build without Xcode** (Command Line Tools only):
+   - `./build.sh` builds `build/Baro.app` (ad-hoc signed; `strip -S -x` leaves out the debug
+     map, which held the build folder's full path and so the account name: rule 4)
+   - `./build.sh --install` also replaces `/Applications/Baro.app` and starts it.
+     The owner launches it from /Applications, so install after every change he should see.
+   - `./build.sh --selftest` prints what the Mac reports plus three readings; compare
+     them with `vm_stat`, `sysctl`, `df` and `ioreg` after touching a reader.
+   - Version: `CFBundleShortVersionString` / `CFBundleVersion` in `Resources/Info.plist`.
+   - App icon: `swift Design/app-icon/draw_icons.swift <folder>` draws `icon-A.png`; copy it
+     to `Design/app-icon/icon-A-dial.png`, make the ten sizes with `sips -s format png -z N N`
+     (16, 32, 128, 256, 512 and each @2x, named `icon_16x16.png`, `icon_16x16@2x.png`, …) in
+     an `AppIcon.iconset` folder, then `iconutil -c icns AppIcon.iconset -o
+     Resources/AppIcon.icns`. `build.sh` copies it into the app; `--install` touches and
+     re-registers the installed app (`lsregister -f`) so Finder shows a new icon at once.
+6. **Checking it on screen.** The computer-use tools can't list menu-bar-only apps, and
+   the status item is not a window to the background tools. To test: quit it, start
+   `open /Applications/Baro.app --args --dock` (adds a Dock icon), grant
+   `com.avaagentone.baro`, ask for full-screen control (clicks and hover need the real
+   pointer; screenshots show only granted apps), then `pkill -x Baro; open
+   /Applications/Baro.app` to return to normal. On macOS 27 the menu bar icons are drawn
+   by MenuBarAgent: the window list (`CGWindowListCopyWindowInfo`) and the background
+   tools don't see Baro's icon, and Accessibility isn't granted, so even "is the icon
+   there?" needs one full-screen screenshot. Each full-screen check needs the
+   owner to approve a prompt, and the app keeps running meanwhile (histories fill up).
+   Check drawing first without the screen: `build/Baro.app/Contents/MacOS/Baro
+   --render <folder>` writes the RAM panel and both icon styles, light and dark, as PNGs.
+
+## Structure (built 2026-12-05)
+
+```
+Baro/
+  Package.swift          SwiftPM, macOS 14+, Swift 5 language mode (see below)
+  build.sh               build / --install / --selftest
+  Resources/Info.plist   bundle id com.avaagentone.baro (PenPilot's naming), LSUIElement
+  Resources/AppIcon.icns the app icon, made from Design/app-icon/icon-A-dial.png
+  Sources/Baro/
+    App/        main.swift, AppDelegate, StatusItemController (icon), MenuController, SelfTest,
+                Settings (+ LoginItem), SettingsWindow (SwiftUI)
+    Core/       TelemetryModule (+ RowSummary, SampleLevel), ModuleRegistry, Sampler,
+                History, HardwareProfile
+    Hardware/   Sysctl, HostCPU (per-core ticks), HostMemory (VM stats, pressure, swap),
+                DiskSpace, DiskActivity (+ SystemLoad), GPUStats, SMC + Temperatures, CoreLayout,
+                CPUFrequency (IOReport + pmgr speed-step tables), SSDHealth (NVMe SMART log),
+                ProcessList (+ AppIcons; CPU, memory and per-app disk use)
+    Modules/    CPU/, Memory/, Storage/, GPU/: one module and its panel view each
+    UI/         Format, Palette (validated colours), IconRenderer (styles B and D),
+                MenuRowView (+ MenuHeaderView), RowIcons (+ DrawnIcon), PanelDrawing (cards, dials, charts, bars, rows),
+                CardPanelView (the shared 240-pt panel frame)
+  Design/       approved mockups
+```
+
+- **One module per reading.** `TelemetryModule`: `id`, `title`, `rowIcon` (the row's icon: an SF Symbol, or a `DrawnIcon` Baro draws when Apple has none), `isAvailable` (false
+  hides the row, e.g. Battery on a Mac Studio), `menuInterval`, `sample(_ level:)` with
+  `.icon` / `.menu` / `.panel`, and `row: RowSummary` (value, detail, bar fraction, alert
+  level for the bar colour), `backgroundInterval` (light reads while the menu is closed:
+  RAM pressure every 15 s) and `makePanelView()` (its side panel; nil shows a placeholder).
+  Adding a reading = one new
+  folder + one line in `ModuleRegistry`. No module knows about another.
+- **Sampler:** one `Timer` in `.common` run-loop mode (otherwise it freezes while the menu
+  is open) that sleeps until the next reading is due (its fire date is moved after each
+  tick; every second while the menu is open). Menu closed: only the icon's modules (the CPU, for both styles) plus
+  background reads. Menu opens: every module is read at once, then each at its own
+  interval (SSD every 15 s). The module whose panel is open is read at `.panel` level
+  (RAM: the app list via `ps` about every 3 s, off the main thread).
+- **HardwareProfile is read at launch, never hard-coded:** product name from
+  IODeviceTree `/product` `product-name` ("MacBook Pro (16-inch, M5 Pro)"), `hw.model`,
+  `machdep.cpu.brand_string`, core groups from `hw.nperflevels` + `hw.perflevelN.name /
+  .logicalcpu`, `hw.memsize`, `gpu-core-count` from the accelerator. Screen labels come
+  from these names.
+- **Per-chip knowledge lives in one table** (temperature-sensor key → meaning, Phase 3).
+  An unknown chip still shows every reading; only the sensor labels fall back to generic.
+- **Menu:** AppKit `NSStatusItem` + `NSMenu`. Rows are custom `NSView`s drawn by hand
+  (not SwiftUI) so they redraw reliably during menu tracking. They draw their own
+  highlight from `enclosingMenuItem.isHighlighted`, and the menu delegate repaints them
+  in `menu(_:willHighlight:)`. **Verified 2026-12-05: a custom-view row does open its
+  submenu on hover**, so the Phase 3 panels can be submenus. macOS picks the side the
+  panel opens on (right when there's room). Panels are AppKit-drawn too (`PanelDrawing`);
+  the panel's menu item is disabled so nothing inside it highlights.
+- **Swift 5 language mode on purpose:** Swift 6 mode rejects imported C globals such as
+  `mach_task_self_`, which `HostCPU` needs.
+- **RAM row colour follows memory pressure, not use**; macOS fills spare memory on purpose.
+- **Disk:** "/" on APFS reports the whole container; used = total − (free + purgeable),
+  where purgeable = important-usage capacity − free. Read/write speed is counted per storage
+  driver (registry ID) between two reads, so a disk added or ejected never shows as a burst,
+  and only for the built-in SSD (Internal + Solid State: not the SD slot, USB drives or disk images).
+- **Light on the Mac:** only cheap readings while the menu is closed; process lists and
+  full sensor sweeps only while a panel is open. v0.1.0 measured 0.81% of one core with the
+  menu closed (DEV-LOG, Phase 2); v0.7.2 measured 0.57% settled (core bars, 2-s updates), v0.7.3 0.49% (wakes only when due),
+  40 MB, leaks not growing (2026-12-05; the first two minutes after launch run higher).
+  Re-measure after adding any reader. Measure with `ps -o
+  time=` over 60–90 s, not `%cpu`.
+
+## Hardware facts proven on this Mac
+
+From `../Mac Status/CLAUDE.md` (the owner's Python browser dashboard, 2026-11-10), plus
+Baro's own checks (2026-12-05). Re-check each on the Mac Studio.
+
+- `kern.memorystatus_level` is the share of memory still available; pressure = 100 −
+  it (matched macOS: 18%). `kern.memorystatus_vm_pressure_level`: 1 normal, 2 warning,
+  4 critical.
+- GPU: the accelerator's `PerformanceStatistics` has "Device Utilization %" and "In use
+  system memory"; `gpu-core-count` = 20. "Device Utilization %" sometimes reads 0 once
+  in the middle of steady work: hold one 0, believe two in a row.
+- Core layout (device tree `IODeviceTree:/cpus`, `cluster-type`): cores 0–11 are type M
+  (two clusters: the 12 "Performance" cores), 12–17 type P (the 6 "Super" cores). Types
+  are matched to the sysctl groups fastest-first (P, M, E) and checked by core count.
+- SMC (2026-12-05): 23 CPU (`Tp`), 42 GPU (`Tg`), 3 SSD (`TH`) and 3 battery (`TB`)
+  sensors. Finding them walks every key in 0.04 s; one read costs about 0.2 ms, so after
+  one full pass reads rotate batches of 8 (a full pass again after a 15-s pause; values
+  older than 60 s are dropped). The list is cached per model in UserDefaults
+  (`temperatureKeys.v1.<model>`).
+- `ps` + grouping: about 150–180 ms the first time (every process identified), then
+  30–40 ms with the per-process cache. Helpers join their app through
+  `responsibility_get_pid_responsible_for_pid` (dlsym), the link Activity Monitor uses.
+- IOReport energy counters on M5 jump only every ~2.04 s: compute watts per jump, never
+  energy / dt over a 1 s window (that alternates between 0 and double).
+- A normal app can't read root-owned processes (WindowServer) through libproc; `/bin/ps`
+  can. Mac Status runs `ps` every 3 s (20–40 ms each run).
+- SMC temperature keys on M5 Pro: `Tp*` CPU, `Tg*` GPU, `TH0*` SSD, `TB0T`–`TB2T`
+  battery, `TW0P` Wi-Fi. M5 has no `Te*` keys. Intel key names mean something else.
+- CPU cluster MHz: IOReport states map to the pmgr voltage-state tables only when the
+  lengths match. GPU MHz could not be mapped on M5 (15 states vs 13 table entries), yet
+  iStat Menus shows a GPU GHz: revisit in the GPU phase.
+- CPU speed (2026-12-05): IOReport "CPU Stats" / "CPU Core Performance States" has 18
+  channels (MCPU00–05, MCPU10–15, PCPU0–5); states DOWN, IDLE, then the speed steps
+  slowest first ("V0P14"…). The pmgr node's `voltage-states5-sram` (Super, 20 steps,
+  1308–4608 MHz) and `voltage-states22/23-sram` (Performance, 15 steps, 1344–4380 MHz)
+  give the MHz (kHz units from M4 on). One reading 5–8 ms. Matched Mac Status at 4.61 GHz
+  under load.
+- SSD health (2026-12-05): the internal SSD is an `IOEmbeddedNVMeBlockDevice` with
+  "NVMe SMART Capable" = Yes. Apple's NVMe SMART plug-in (user client AA0FA6F9-…, interface
+  CCD1DB19-…, from the SDK's `NVMeSMARTLibExternal.h`; `SMARTReadData` at offset 40 of the
+  interface table) returns the 512-byte NVMe log without admin rights: byte 5 = percentage
+  used (health = 100 − it), byte 3 = spare %, 16-byte counters from byte 32 (data units of
+  512,000 bytes).
+- Network byte counters reach normal apps only 32 bits wide (for a later Network module).
+- Process names come from other programs: show them as plain text only.
+
+## Decided in Phase 1 (2026-12-04)
+
+- Icon styles offered in settings: **B, the moving CPU graph** (the default), and **D, one
+  bar per CPU core in heat colours** (chosen over E on 2026-12-04; since 2026-12-05 each bar is
+  coloured by its own core's use instead, the owner's pick C in `Design/core-bars-colours/`). A, C and E are not
+  built unless asked.
+- **Colour or Plain** setting; plain = black bars on a light menu bar, white on a dark one.
+- **Appearance** setting: automatic (follows macOS), light or dark.
+- The menu and RAM panel on the canvas are the starting point. The RAM panel was since
+  made thinner (240 pt, one dial; `Design/ram-panel-thin-*.png`).
+- Apple Silicon has no per-core temperature, only sensors for areas of the chip. D colours
+  each core group by its group's temperature if the sensors can be tied to the groups
+  (untested). The CPU average coloured every bar, which on this M5 Pro (60–68°C in normal
+  use) kept them all orange, so since 2026-12-05 the bars show each core's use. The
+  temperature dots in the panels moved from 60/80°C to amber from 80°C, red from 95°C (same
+  day, on request; `Heat.step`); tune them with real readings, e.g. on the Mac Studio.
+
+## Release plan (friends, on GitHub)
+
+- Public on GitHub: rule 4 covers everything, git history included.
+- Updates the PenPilot way (shipped 2026-10-19, PenPilot's dev log has the details): a
+  public releases repo with a `latest.json` feed; the app downloads only from that repo,
+  checks the SHA-256, swaps the .app with a backup, strips quarantine and relaunches.
+  Test pre-release first, then promote. No paid signature needed.
+- Without a paid Apple Developer ID, a friend's first launch needs System Settings ›
+  Privacy & Security › Open Anyway, once. A Developer ID removes that, but the
+  certificate carries the account holder's legal or company name, which clashes with
+  rule 4 unless it is a company account. The owner decides before release.
+- Apple Silicon only. Minimum macOS: 14 for now (`LSMinimumSystemVersion`); confirm from
+  the friends' Macs before release.
+- Unknown chips: never crash and never show a wrong number; hide what can't be read.
+  Sensor-table additions ship through the updater.
+
+## Capability inventory (v0.7.5, 2026-12-05)
+
+- Name and look: **Baro** in Applications, with its own app icon (the panels' dial on a
+  grey tile, made dark grey, then lighter twice, on request). Bundle id `com.avaagentone.baro`; until 2026-12-05 it was Barometer /
+  `com.avaagentone.barometer` (the owner's settings were copied over, the old app and
+  its settings removed; the hub's `sync.py` maps the old folder name to Baro).
+- Menu bar icon, two styles (chosen in Settings): B, CPU use, one bar per update (16 bars; 16 s at the default speed) (blue, amber from 70%, red
+  from 90%); D, one bar per core grouped Super then Performance, each coloured by
+  its own core's use like B (until 2026-12-05: by the CPU temperature). Plain (template) mode behind `plainIcon`. The icon is only redrawn when it
+  would look different.
+- Menu (320 pt wide): the Mac's name, chip, core count and memory (read from the Mac); rows
+  with the category's icon (SF Symbols `cpu`, `memorychip`, `internaldrive`; for GPU a graphics card
+  with two fans that Baro draws, `DrawnIcon.graphicsCard`, picked from twelve in `Design/gpu-icon/`; blue like
+  the bars (`Palette.accent`, made blue on request), white when highlighted, in a 22-pt column), live value, detail line and bar:
+  - CPU: total %, temperature and speed (user and system % until the speed arrives)
+  - RAM: used (app + wired + compressed) of total, memory pressure; bar colour by pressure
+  - SSD: used %, free of total (decimal GB like Finder), temperature
+  - GPU: utilization, temperature, memory in use
+- RAM side panel, 240 pt wide (made thinner on request 2026-12-05), each section on a
+  raised card (`PanelDrawing.card`, 92% solid via `cardOpacity`): the used dial with the four amounts, 10-minute
+  pressure line with its state, six busiest apps with icons (helpers grouped), swap.
+  Pressure no longer has a dial of its own.
+- CPU side panel: usage dial (user/system), temperature, 2-minute user/system graph (one point per 2 s of real time), cores by
+  group, each bar coloured by its use, with each group's use and speed, five busiest apps (share
+  of one core), load and uptime.
+- SSD side panel: used dial (used/purgeable), amounts, temperature, health and data written
+  (the drive's own report), 2-minute read/write bars with current speeds, five busiest apps
+  by disk (root-owned processes can't be read).
+- GPU side panel: usage dial with 2-minute average, temperature, 2-minute graph, memory in
+  use and set aside.
+- Side panels and the main menu paint their own 97% solid background
+  (`PanelDrawing.panelOpacity`) because the macOS 27 light-mode menu glass shows the
+  wallpaper strongly; the panels share `CardPanelView` (background, title, cards, dial,
+  temperature row). In the main menu even the dividers (`MenuSeparatorView`), "Settings…"
+  and Quit (`MenuActionView`) are custom views that act on mouse-up themselves, since
+  view-based items get no click action (⌘, and ⌘Q still work through the items). macOS's own top/bottom
+  menu spacing (filled with glass) is switched off with NSMenu's private
+  `_setHasPadding:onEdge:` (checked with `responds(to:)` first), in
+  `MenuController.removeEdgeSpacing`.
+- Background reads with the menu closed: CPU at the update speed (icon), disk counters and GPU
+  every 4 s, RAM pressure every 15 s. App lists only while a panel is open.
+- Settings window (menu › Settings…, ⌘,, or reopening the app): icon style, colour or plain,
+  update speed (1/2/5 s while the menu is closed), appearance (auto/light/dark: `NSApp.appearance` for
+  the Settings window, and `NSMenu.appearance` on the menu and every panel, because a menu
+  opened from the menu bar takes the menu bar's look; `MenuController.applyAppearance`), open at login (`SMAppService.mainApp`). Keys: `iconStyle`,
+  `plainIcon`, `refreshInterval`, `appearance` in com.avaagentone.baro.
+- `--selftest` and `--render <folder>` command-line checks (render includes the Settings
+  window and shows sample apps, not this Mac's: the pictures go into the published Design folder); `--dock` test switch.
+- Not built yet: per-group temperatures, update checker (Phase 5).

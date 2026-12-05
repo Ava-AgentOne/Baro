@@ -1,0 +1,692 @@
+# Baro — dev log
+
+Called Barometer until 2026-12-05 (see the last entry).
+
+**Status (2026-12-05):** Phase 4 done. Version 0.7.5 is in Applications under its new short
+name, **Baro**, with its own app icon (the dial on grey) and a blue icon beside each menu row. It has all four side panels
+(CPU, RAM, SSD, GPU), temperatures, CPU speed, SSD health, both menu bar icon styles and
+the Settings window with start at login; a full audit on 2026-12-05 fixed four bugs. Next: Phase 5, the release on GitHub for friends,
+when the owner says go.
+
+## Roadmap
+
+- [x] **Phase 0 — Name and plan** (2026-12-04)
+- [x] **Phase 1 — Pictures first.** Mockups of the menu bar icon (two or three bar
+      styles, on a light and a dark menu bar), the open menu with its four rows, and the
+      RAM hover panel. Approved before any code. *Approved 2026-12-04: icon styles B
+      and D, plus the menu and RAM panel.*
+- [x] **Phase 2 — First working app.** The moving CPU graph (style B) live in the menu
+      bar; click → the Mac's name and chip, then CPU, RAM, SSD and GPU rows with live
+      numbers and bars; Quit. Installed in /Applications, built on the module structure.
+      *Done 2026-12-05 (v0.1.0).*
+- [x] **Phase 3 — Hover panels, temperatures and the core-bars icon (style D)**, one
+      panel per row, in the spirit of the iStat Menus screenshots:
+      *2026-12-05: all four panels, temperatures and the core-bars icon built (v0.3.0);
+      CPU speed added in v0.4.0; SSD health in v0.5.0. Phase 3 done.*
+  - CPU: history graph (user and system), one ring per core grouped by core type (the
+    names come from the Mac: "Super" and "Performance" on this M5 Pro), speed,
+    temperature, busiest apps, load, uptime
+  - RAM: pressure ring, memory ring with app / wired / compressed / free, busiest apps,
+    swap
+  - SSD: used / purgeable / free, read and write speed graph, busiest apps by disk use,
+    health and temperature
+  - GPU: usage, memory, temperature, plus speed and frame rate where the Mac reports them
+- [x] **Phase 4 — Finishing.** Settings: icon style (moving graph or one bar per core),
+      colour or plain (black/white), appearance (automatic, light or dark), refresh
+      speed. Start at login, app icon, About. *Done 2026-12-05: Settings and start at
+      login (v0.6.0), then the short name Baro and the app icon (v0.7.0).*
+- [ ] **Phase 5 — Release on GitHub for friends.** A public download page; the app
+      checks for updates and installs them after a pop-up, the same way PenPilot does.
+      Test release first, then the real one. Before it: decide on a paid Apple account
+      (see 2026-12-04 below), check which Macs and macOS versions the friends have, pick
+      a licence, scrub the history of personal details.
+- [ ] **Later, one new block each:** Network, Battery (laptops only), Fans, Power
+      (watts), Neural Engine.
+- [ ] **Mac Studio day:** install it, check that its core groups and sensors appear by
+      themselves, add its sensor names to the table.
+
+## 2026-12-04 — Phase 0: name and plan
+
+**Request:** a menu bar app whose icon shows live bars; a click opens a simple menu with
+CPU, RAM, SSD and GPU; hovering a row shows more detail. Five iStat Menus screenshots
+were given as the example (CPU, memory, disk, GPU panels, and a small bar-graph icon).
+It should be well structured so more readings can be added later, and adapt when moving
+to a new Mac (a Mac Studio M5 Max is being considered).
+
+**Name: Barometer.** The bars in the menu bar plus "meter", and a barometer reads
+pressure, the headline number of the RAM panel. The shortlist was Barometer, Redline,
+Telemeter and Readout; a web search found no Mac monitor app using any of them. Names
+already used by Mac monitors, so avoided: Stats, iStat Menus, Pulse, MacVitals,
+MiniGauge, Activity Bar, and SiliconScope (which ruled out "Siliscope").
+
+**What already exists (checked first):** Mac Status, the browser dashboard built on
+2026-11-10, already reads every number Barometer needs on this Mac with no admin
+password, and its own notes list "menu-bar version" as not built. Barometer is that
+menu-bar version, built as a proper Mac app in Swift (like App Cleaner and Remux) rather
+than a page in the browser. Its hardware lessons are copied into CLAUDE.md so they are
+not relearned.
+
+**This Mac (read 2026-12-04):** Apple M5 Pro (Mac17,8), macOS 27.0.1, 48 GB. The Mac
+itself reports two core groups, "Super" x6 and "Performance" x12, the same names iStat
+shows. Build tools: Swift 6.3.2 (Command Line Tools), no Xcode.
+
+**How it will adapt to a new Mac:** when it starts, the app asks the Mac for its chip,
+core groups and their names, memory, GPU cores, disks, fans and battery. Rows that don't
+apply hide themselves (a Mac Studio has no battery). The only per-chip list is which
+temperature sensor is which; on an unknown chip every reading still shows, with plain
+sensor labels until its names are added.
+
+## 2026-12-04 — Phase 1: pictures drawn
+
+**Where:** a private design canvas, "Barometer mockups":
+https://claude.ai/artifact/LP7i8uw2zkidEbVMuvN41T (summary in `Design/README.md`).
+
+**What's on it**
+
+- **Menu bar icon**, three styles moving with sample numbers, each zoomed in on a light
+  and a dark menu bar, in colour and plain, plus a row at real size:
+  - A · Four bars: one bar each for CPU, RAM, SSD and GPU, left to right
+  - B · Moving graph: CPU over the last 16 seconds, like the fifth screenshot
+  - C · Bars with letters: the four bars with C, R, S and G underneath
+- **The menu**, dark and light: the Mac's name and chip at the top ("MacBook Pro ·
+  Apple M5 Pro · 18 cores · 48 GB", read from the Mac, so a Mac Studio shows its own),
+  then CPU, RAM, SSD and GPU rows, each with a short detail line, its number and a thin
+  bar, then Settings and Quit.
+- **The RAM panel**, open beside the hovered RAM row: two dials (pressure 17% "Normal";
+  used 50%, split into app, wired and compressed memory), the four amounts, a 10-minute
+  pressure line, the six busiest apps, and swap. The icon sits near the right edge of
+  the screen, so the Mac opens the panel on the menu's left side.
+
+**Colour decisions:** blue is always the main number, orange the second, aqua the third,
+grey is empty space. In colour mode the icon's bars turn amber at 70% and red at 90%.
+Checked with the dataviz palette validator against the light (#f4f4f6) and dark
+(#232326) menu backgrounds: passes for colour-blind separation in both; in light mode
+orange and aqua are pale, which is fine because every coloured part has a labelled
+amount next to it.
+
+**Stand-ins:** letter squares stand for the real app icons; the numbers come from the
+iStat screenshots.
+
+**Waiting for:** the icon style (A, B or C), colour or plain, and any changes to the menu
+or the RAM panel.
+
+## 2026-12-04 — Phase 1 feedback and the release question
+
+**Icon.** Style B, the moving CPU graph, is the pick. New request: a style where each bar
+is one CPU core, going up and down with that core's use, "using color temp". Drawn two
+ways, because that can mean two things:
+
+- **D · Cores, heat:** the colour shows how hot each group of cores is (blue cool,
+  amber from 60°C, red from 80°C). A Mac doesn't report a temperature for every single
+  core, only for areas of the chip, so the 6 Super cores share one colour and the 12
+  Performance cores another. If the sensors can't be tied to the groups (to be tested),
+  all bars share the CPU temperature.
+- **E · Cores, level:** the colour climbs with each bar, like a music level meter: blue
+  at the bottom, amber higher up, red at the top.
+
+On this Mac that is 18 bars, 6 Super then 12 Performance with a small gap between. On a
+Mac with more cores the icon gets more bars by itself.
+
+**Plain:** the black bars stay as a choice: a Colour / Plain setting (black on a light
+menu bar, white on a dark one).
+
+**Menu and RAM panel:** good as a start, with dark and light versions; appearance becomes
+a setting (automatic, light or dark). Styles A and C were not picked; they stay on the
+canvas as a record.
+
+**Release goal:** once built, publish it on GitHub so friends can use it and get updates.
+Plan (Phase 5): the same method PenPilot has used since 2026-10-19: a public releases
+page with an update feed; the app checks it, downloads the new version, checks it is
+intact, swaps itself and restarts, after a pop-up. No paid Apple account is needed for
+that. The catch: without one, a friend's very first open needs System Settings › Privacy
+& Security › Open Anyway, once. A paid Apple developer account (about $99 a year)
+removes that step, but Apple then writes the account holder's name into the app's
+signature: a personal name, or a company name with a company account. Decide before
+release.
+
+**New Macs (question asked):** the app reads the Mac's chip, core groups and their names,
+memory and disks each time it starts, so usage, memory, disk and GPU numbers work on a
+new chip without an update. What can need a small update on a brand-new chip: which
+temperature sensor is which, and CPU/GPU speeds, because Apple sometimes renames these.
+Until then those few readings show as plain or hide; nothing wrong is shown and the app
+keeps running. The fix reaches friends through the update pop-up.
+
+## 2026-12-04 — Phase 1 approved
+
+**Pick:** D, one bar per core in heat colours, over E. The app will offer two icon
+styles: B, the moving CPU graph (the default), and D, the core bars. Both come in Colour
+or Plain.
+
+**Saved:** the approved canvas files are copied into `Design/phase1-canvas/`, so the
+exact sizes and colours are kept in this folder too.
+
+**Next, Phase 2 (first working app):** Barometer appears in the menu bar with the moving
+CPU graph. A click opens the menu: the Mac's name and chip, then live CPU, RAM, SSD and
+GPU numbers with their bars, then Quit. It runs from /Applications and is measured to
+make sure it uses almost no CPU itself. The hover panels, temperatures and the
+core-bars icon follow in Phase 3.
+
+## 2026-12-05 — Phase 2: first working app (v0.1.0)
+
+**What you see:** Barometer is in Applications. Opened, it puts a small moving graph in
+the menu bar (style B: one bar per second of CPU use, the last 16 seconds). Clicking it
+opens the menu: "MacBook Pro" and "Apple M5 Pro · 18 cores · 48 GB" at the top (read
+from the Mac), then CPU, RAM, SSD and GPU with live numbers, a short detail line and a
+thin bar, then Quit. Resting the mouse on a row highlights it and opens a side panel,
+which for now says "The RAM panel arrives in Phase 3".
+
+**Built:** a Swift app built without Xcode (`./build.sh`), in the structure planned in
+CLAUDE.md: one module per reading, one shared one-second clock, the Mac's details read at
+launch. While the menu is closed only the CPU is read; opening the menu reads everything
+at once and keeps it live.
+
+**Checked**
+
+- Readings against Apple's own tools (`./build.sh --selftest`): RAM pressure 18%, the same
+  as macOS's own figure; wired and compressed memory match `vm_stat`; GPU 11% and 1.0 GB
+  match the graphics driver's statistics; SSD 564 GB free of 995 GB matches `df`; the 6
+  Super + 12 Performance cores and the 20-core GPU come straight from the Mac.
+- On screen (2026-12-05, 05:03): the graph shows in the menu bar; the menu matches the
+  approved picture; the numbers keep changing while it is open; hovering RAM highlights
+  the row and opens its side panel. That answers the open question from Phase 1: rows
+  drawn by hand can still open side panels.
+- Its own CPU use with the menu closed: the first build used 1.23% of one core, almost
+  all of it macOS repainting the icon on both screens (built-in and 5K) every second.
+  Now it sends a new image only when the graph would look different: 0.81% of one core
+  over 90 seconds (about 0.05% of the whole 18-core chip), with 53 MB of memory. The
+  graph moves every second, so on a Mac that is never fully idle most seconds still
+  change the picture. The "refresh speed" setting planned for Phase 4 (for example every
+  2 seconds) would roughly halve it.
+
+**Decisions**
+
+- Bundle id `com.avaagentone.barometer` (same naming as PenPilot). Version 0.1.0.
+- Rows are drawn with AppKit, not SwiftUI, so they redraw reliably while the menu is open.
+- RAM's bar colour follows memory pressure, not use.
+- Swift 5 language mode: Swift 6 mode refuses a system value the CPU reader needs.
+- Minimum macOS 14 for now; confirm before release.
+- Git: a local repo with the private GitHub noreply identity; transcripts are ignored
+  (tested with `git check-ignore`). Nothing committed yet.
+
+**Testing note:** the screen-testing tools can't see menu-bar-only apps, so on-screen
+checks start Barometer with `--args --dock` (a Dock icon, for testing only) and restart
+it normally afterwards. Rule 6 in CLAUDE.md.
+
+**Next, Phase 3:** the hover panels (RAM first, as drawn), temperatures, CPU speed and
+the core-bars icon (style D).
+
+## 2026-12-05 — Phase 3, part 1: RAM panel, temperatures, core-bars icon (v0.2.0)
+
+**Pictures:** the CPU, SSD and GPU panels are drawn on the canvas (dark and light, row
+"Phase 3"), in the same style as the approved RAM panel: two dials, a graph, details.
+Waiting for approval before they are built. They promise only what the Mac reports:
+CPU speed per core group (Mac Status already reads it), SSD read/write speed, SSD
+health only if the SSD reports it, no GPU speed (it could not be read on M5).
+
+**Built**
+
+- **Temperatures** from the Mac's sensor chip (SMC), no admin rights: this Mac has 23 CPU,
+  42 GPU, 3 SSD and 3 battery sensors. Each read costs about 0.2 ms, so after one full
+  pass each read refreshes a rotating eight. The list of sensors is found once (0.04 s)
+  and remembered per Mac model. The menu rows now show them: CPU 33°, SSD 26°, GPU 33°.
+- **Core groups** from the Mac's own description of its cores: Super = cores 12–17,
+  Performance = cores 0–11. A different chip fills this in by itself.
+- **Core-bars icon (style D)**: one bar per core, Super first, a small gap, then
+  Performance, each on a faint track; coloured by the CPU temperature (blue below 60°C,
+  amber from 60, red from 80). The Mac doesn't say which sensor belongs to which group,
+  so all bars share the CPU's average for now. Until Settings exist it is switched on with
+  `defaults write com.avaagentone.barometer iconStyle cores`.
+- **RAM panel, as approved:** pressure and used dials, app / wired / compressed / free,
+  pressure over the last 10 minutes (read every 15 s even with the menu closed), the six
+  busiest apps with their real icons, and swap. Apps are grouped with their helpers the
+  way Activity Monitor does it (Safari includes its web pages), using their own names
+  ("Windows App", not its file name). Their memory is the resident memory of all their
+  processes, as in Mac Status.
+
+**Checked**
+
+- `--selftest`: the core groups, the sensor counts and averages, and the app list.
+- On screen: the RAM panel opens beside the menu and matches the picture
+  (`Design/phase3-ram-panel.jpg`); the core-bars icon shows in the menu bar.
+- New `--render <folder>` switch: draws the RAM panel (light and dark) and both icons into
+  pictures, so drawing can be checked without taking over the screen.
+- A scare: on screen the 10-minute pressure line already spanned the whole width. Tested
+  with the real clock in code: the history holds one point per 15 seconds, and the panel
+  draws a short line after 50 seconds. The full line was most likely real: Barometer had
+  been running for about 10 minutes while the screen-control prompt waited.
+- Its own CPU use with the menu closed, 90 seconds each: moving graph 0.63% of one core,
+  core bars 1.00% (18 bars change more often than one graph, plus a temperature read
+  every 3 s). That is 0.03–0.06% of the whole 18-core chip; memory about 54 MB. The
+  "refresh speed" setting in Phase 4 can lower both.
+
+**Next:** your OK on the CPU, SSD and GPU panels, then build them with CPU speed and SSD
+read/write speed.
+
+## 2026-12-05 — RAM panel made thinner
+
+**Request:** keep the RAM panel, but make the side panel thinner and remove the pressure
+gauge.
+
+**Done:** the panel is now 240 points wide instead of 320. One "Used" dial (app, wired,
+compressed) sits above the four amounts in a single column. Memory pressure is still
+shown in the menu row ("pressure 15%"), on the 10-minute line with today's figure at its
+end, and as a state ("Normal", "Warning" or "Critical") on that line's heading; a warning
+or critical state adds an amber or red dot. Pictures: `Design/ram-panel-thin-light.png`
+and `Design/ram-panel-thin-dark.png` (drawn with `--render`). Installed in Applications.
+Not re-checked on screen: the menu sizes a side panel to the panel's own width.
+
+**Open:** whether the CPU, SSD and GPU panels (drawn at 320 points with two dials each)
+should get the same thinner shape.
+
+## 2026-12-05 — Section cards in the RAM panel
+
+**Request:** a subtle square around each section to tell them apart, maybe with a 3D
+touch.
+
+**Done:** each section of the RAM panel now sits on its own rounded card: the used dial
+with the four amounts, the pressure line, the busiest apps, and swap. The cards are
+slightly lighter at the top than at the bottom, with a hairline edge, a light line along
+the top edge and a faint shade along the bottom, so they read as slightly raised tiles in
+both light and dark menus. The panel stays 240 points wide; it is a little taller (598
+points). The card drawing lives in `PanelDrawing.card`, ready for the other panels.
+Pictures: `Design/ram-panel-cards-light.png` and `Design/ram-panel-cards-dark.png`
+(drawn with `--render`). Installed in Applications; not re-checked on screen.
+
+## 2026-12-05 — Cards made less see-through
+
+**Request:** less see-through (after asking how transparent the background is).
+
+**What it was:** the panel's own background is macOS's frosted menu glass (macOS sets its
+transparency; "Reduce transparency" in System Settings makes it solid). The cards on top
+were white at 4–9% in dark mode and 62–92% in light mode, so in dark mode they showed
+almost all of the wallpaper.
+
+**Done:** the cards are now 92% solid (`PanelDrawing.cardOpacity`, one number): a grey a
+little lighter than the menu in dark mode (#3a3a3e fading to #2e2e32), near-white in light
+mode (#ffffff fading to #f4f4f6). Only a faint hint of the wallpaper shows through them;
+the gaps between cards keep the frosted glass. Because the dark cards are now grey, the
+empty part of the "Used" dial was darkened to a groove (#232326) so it doesn't vanish into
+the card. Checked with `--render`, including new pictures over a colourful wallpaper
+(`Design/ram-panel-cards-*-over-wallpaper.png`). Installed in Applications.
+
+## 2026-12-05 — Phase 3, part 2: CPU, SSD and GPU panels live (v0.3.0)
+
+**Request:** "I want to see it live, apply it", while looking at the CPU, SSD and GPU panel
+pictures. Built straight into the app instead of redrawing the pictures first, in the RAM
+panel's new style (240 points wide, one dial, sections on raised cards), so all four panels
+match. The canvas pictures (320 points, two dials) are now out of date; the record is the
+set of pictures in `Design/` (`cpu-`, `ssd-`, `gpu-panel-*-over-wallpaper.png`).
+
+**CPU panel:** usage dial split into user and system; temperature with its hottest sensor;
+user and system over the last 2 minutes (a point every 2 s); every core by group ("Super ·
+6 cores", "Performance · 12 cores") with each group's average, coloured by temperature like
+the core-bars icon; the five busiest apps as a share of one core (as Activity Monitor
+shows it; the first 3 seconds say "Measuring…"); load averages and uptime.
+
+**SSD panel:** used dial (used and purgeable) with used, purgeable and free amounts and the
+temperature; read and write speed over the last 2 minutes (reads up, writes down, a point
+every 4 s), with the current speeds below; the five apps reading and writing most.
+Limits: the speed counts every disk connected, not only the internal SSD; per-app disk use
+can't be read for system processes owned by root (Spotlight's indexer, for one), so those
+never appear in the list.
+
+**GPU panel:** usage dial with the 2-minute average; temperature; usage over the last 2
+minutes (a point every 4 s); memory in use and memory set aside. No GPU speed: M5 doesn't
+report one that can be trusted (Mac Status found the same).
+
+**Behind it:** disk read/write counters and the GPU are now also read every 4 seconds with
+the menu closed, so their 2-minute graphs are full when a panel opens. The app lists run
+only while a panel is open. Shared panel frame: `CardPanelView`. New drawing pieces in
+`PanelDrawing`: two-line graph, read/write bars, core bars, label-and-value rows.
+
+**Checked:** all panels drawn with `--render` in light and dark, plain and over a colourful
+wallpaper; installed in Applications (0.3.0). Its own CPU use with the menu closed: 0.84% of
+one core over 90 s (0.63% before the new background reads; the Mac's own activity moves
+this too); memory 53 MB. Not opened on screen in this step.
+
+## 2026-12-05 — Solid background around the panels (v0.3.1)
+
+**Request:** a screenshot of the live CPU panel in light mode, with the area around and
+between the cards marked: "the transparency on the light mode is bad".
+
+**Why it happened:** macOS draws every menu on frosted glass, and on this macOS the light
+glass lets the wallpaper show strongly. The cards were already solid, but the gaps, the
+title line and the edges showed the wallpaper. Apps can't change how strong that glass is.
+
+**Done:** every side panel now paints its own almost-solid background (97%,
+`PanelDrawing.panelOpacity`) under the cards: light grey #ebebee in light mode,
+near-black #1c1c1e in dark mode, with rounded corners. The shared frame
+(`CardPanelView`) draws it, and the RAM panel now uses that frame too, so all four panels
+match. A thin strip of the menu's own glass can still show at the very edges, where macOS
+keeps its own padding. The main dropdown menu (the rows) is unchanged: still macOS's glass.
+Checked with `--render` over a colourful wallpaper, light and dark; installed as 0.3.1.
+Not checked on screen: screen captures here don't show the wallpaper behind other apps.
+
+## 2026-12-05 — Main menu on the same solid background (v0.3.2)
+
+**Request:** "Yes, match it": the dropdown menu should get the side panels' solid
+background too.
+
+**Done:** every piece of the main menu now paints the same 97% solid background: the
+Mac's name at the top (rounded top corners), the four rows, the two dividing lines, and
+the Quit line at the bottom (rounded bottom corners). The dividing lines and the Quit
+line are now drawn by Barometer, because macOS's own separators and items sit on glass.
+A menu item drawn by its own view gets no click action from macOS, so the Quit line quits
+on click itself; ⌘Q and Return still work through the menu item.
+
+**Checked:** `--render` now also draws the whole menu (`Design/menu-*-over-wallpaper.png`).
+On screen (07:37): the menu opens on the solid background; resting the pointer on Quit
+highlights it; clicking it quit Barometer, which was then started again. Installed as
+0.3.2. A thin edge of macOS's glass can still show at the very top and bottom, where macOS
+keeps its own padding.
+
+## 2026-12-05 — No more see-through strip at the top and bottom (v0.3.3)
+
+**Request:** a screenshot of the main menu with a thin see-through line marked at the top
+and bottom: "same for the second panels".
+
+**Why:** macOS adds a few points of spacing above the first item and below the last in
+every menu, and fills it with its own glass. Barometer can't paint there.
+
+**Done:** NSMenu has a hidden switch for exactly that spacing (`_setHasPadding:onEdge:`,
+found by listing NSMenu's methods; tested first: menus start with spacing at the top and
+bottom, and the switch turns both off). Barometer switches it off for the main menu and all
+four side panels. It checks the switch exists first, so a future macOS without it just
+keeps the strips; nothing breaks.
+
+**Checked on screen (09:34):** the main menu and the RAM panel now have the solid background
+right to their rounded top and bottom edges
+(`Design/live-0.3.3-menu-and-ram-panel.jpg`). The 10-minute pressure line was full in that
+check, and correctly so: the test copy had been running since 07:41 while the
+screen-control prompt waited. Installed as 0.3.3 and restarted normally.
+
+## 2026-12-05 — CPU speed (v0.4.0)
+
+**Request:** "Add CPU speed".
+
+**How it's measured (Mac Status's method, ported to Swift):** macOS's performance counters
+(IOReport, group "CPU Stats", "CPU Core Performance States"; no admin rights) say how long
+each core spent at each speed step. The chip's own device tree (the "pmgr" node) lists the
+megahertz of every step: on this M5 Pro, the Super cluster has 20 steps from 1.31 to 4.61
+GHz (`voltage-states5-sram`) and each Performance cluster 15 steps from 1.34 to 4.38 GHz
+(`voltage-states22/23-sram`). A cluster's speed is its time-weighted step speed while it
+was working; groups and the whole CPU are weighted by how long each cluster worked. A step
+table is only used when its length matches the steps IOReport reports, so a chip that lays
+its tables out differently shows no speed rather than a wrong one.
+
+**Where it shows:** the CPU row now reads "38° · 1.58 GHz", as in the approved Phase 1
+picture (user and system use moved to the CPU panel's dial; they show in the row until the
+first speed arrives). The CPU panel shows each group's use and speed: "6 Super · 4% · 2.18
+GHz", "12 Performance · 11% · 1.50 GHz" (labels shortened to make room).
+
+**Cost:** one reading takes 5–8 ms, so speed is read only while the menu is open, every 2
+seconds (about 0.3–0.4% of one core while open; nothing extra while closed). The first
+reading after opening only starts a measuring window, so the speed appears about 2 seconds
+after the menu opens (the last known speed stays up meanwhile).
+
+**Checked:** against Mac Status under load (three busy processes on the Super cores): both
+read the Super cluster at 4.61 GHz (its top) and the Performance cores at about 1.5 GHz.
+Drawn with `--render`; installed as 0.4.0.
+
+## 2026-12-05 — SSD health; Phase 3 done (v0.5.0)
+
+**Request:** "Check SSD health".
+
+**Found:** the internal SSD (APPLE SSD AP1024Z, an `IOEmbeddedNVMeBlockDevice`) says
+"NVMe SMART Capable", and macOS's own summary rates it "Verified". Apple's NVMe SMART
+interface (`NVMeSMARTLibExternal.h`, in the SDK on this Mac) gives the full health log to a
+normal app, no admin rights. Tested first in a small program: no warnings, spare capacity
+100%, 1% used (so 99% health, the same figure iStat showed), 12.8 TB written, 26.4 TB read,
+422 power-on hours, 267 power cycles, 9 unsafe shutdowns, 0 media errors.
+
+**Done:** the SSD panel's first card now ends with "Health ● 99%" and "Data written
+12.8 TB". Health is the drive's own figure: 100% minus its wear. The dot is blue normally,
+amber below 50%, red below 20% or if the drive raises a warning. It is read when the SSD
+panel opens and then once a minute. If a drive doesn't report it, the line says "Not
+reported". The panel grew to 594 points tall.
+
+**Also:** app lists now show full names for processes outside apps (ps cuts them to 16
+letters: "SetStoreUpdateSe" became "SetStoreUpdateService").
+
+**Checked:** `--selftest` (health line) and `--render`; installed as 0.5.0.
+
+**Phase 3 is done:** four side panels, temperatures, core-bars icon, CPU speed, SSD
+health. Next is Phase 4: settings (icon style, colour or plain, appearance, refresh speed),
+start at login, app icon, About.
+
+## 2026-12-05 — Phase 4, part 1: Settings (v0.6.0)
+
+**Request:** "Start Phase 4".
+
+**Settings window** (menu › "Settings…", ⌘,; or open Barometer again from Applications or
+Spotlight while it runs, since it has no Dock icon). Every change applies at once:
+- Menu bar icon: style (moving graph or core bars, each with a live preview), colour or
+  plain (black or white like Apple's icons), how often it updates (every 1, 2 or 5 seconds;
+  the menu itself stays at once a second while open).
+- Menu and panels: appearance (automatic, light or dark).
+- General: open Barometer at login (macOS's own login items; any problem shows a plain
+  note, e.g. if macOS wants it allowed in System Settings › General › Login Items).
+- A short About line: the version, and that it only reads the Mac's own sensors.
+The menu's bottom now has "Settings…" above "Quit Barometer", both on the solid background.
+Built with SwiftUI (outside the menu, where live updating isn't an issue).
+
+**Checked:** drawn with `--render` (`Design/settings-light.png`, `-dark.png`). On screen,
+mostly with background clicks: the window first opened as a bare title bar (fixed: it now
+takes its size from its contents); choosing "Core bars" saved it; "Dark" turned the window
+dark at once; "Open at login" switched on and was still on after Barometer restarted
+(macOS kept the login item). Everything was then set back: moving graph, automatic, and
+open at login OFF, to be switched on by the owner if wanted. Clicking "Settings…" in the
+menu highlights the line and opens the window. Installed as 0.6.0.
+
+**App icon:** three options drawn on the macOS icon grid (`Design/app-icon/options.png`,
+with the drawing script): A · Dial (the panels' gauge with a needle), B · Bars (the menu bar
+graph), C · Barometer (a classic barometer face, drawn flat). Waiting for a pick.
+
+## 2026-12-05 — Phase 4, part 2: the name Baro and the app icon (v0.7.0)
+
+**Requests:** "A · Dial" (the app icon pick), then "i want to change the name of the app to
+something short", then "can you make the icon background dark grey instead of black",
+then "A bit lighter" and "Lighter still".
+
+**New name: Baro**, short for Barometer. Four short names were checked for existing Mac
+apps first: Baro, Dial, Gauge and Tach (none found; a menu bar monitor called MiniGauge
+exists, close to Gauge). The owner picked Baro. Everything that shows the name changed:
+the app in Applications, "Quit Baro" in the menu, the Settings window ("Open Baro at
+login", "Baro 0.7.0"), the project folder, the code folder and the build script. Behind
+the scenes the app's id is now `com.avaagentone.baro`: the owner's own settings (core bars,
+dark) were copied over to it, then the old Barometer.app and its settings were removed. The
+hub's `sync.py` now files the old folder name under Baro, so earlier conversations land
+here. "Open at login" belongs to the app's id, so it starts off for Baro.
+
+**App icon: A · Dial on grey.** The gauge from the side panels (blue to amber to red,
+white needle) above three small bars. First drawn on a deep blue-black tile; on request the
+tile became dark grey, then lighter twice, ending as a mid grey
+(`Design/app-icon/icon-A-dial.png`; each step before and after in `Design/app-icon/`:
+`dial-black-vs-grey.png`, `dial-grey-vs-lighter.png`, `dial-lighter-still.png`). The owner
+approved this mid grey ("Looks right"). Made into `Resources/AppIcon.icns` with `sips`
+and `iconutil`; `build.sh` puts it in the app, and the install step refreshes Finder's
+picture of it.
+
+**Checked:** clean build after the rename, `--selftest` and `--render` (every label reads
+Baro). The icon macOS itself shows for the installed app, drawn at Finder sizes: the dial
+exactly as drawn from 64 pixels up; at 32 and 16 pixels macOS sets it on a light tile, as it
+does for Remux, App Cleaner and PenPilot. On screen (one full-screen screenshot): Baro's core
+bars are in the menu bar, leftmost of the icons.
+
+**Phase 4 is done.** Next is Phase 5, the GitHub release with update pop-ups, when the owner
+says go.
+
+## 2026-12-05 — An icon beside each menu row (v0.7.1)
+
+**Request:** "in the main pannel Can you add an icon next to each category, CPU icon, Ram
+Icon, etc".
+
+**What you see:** each row of the menu now starts with a small icon (grey, later blue) in its own column,
+centred beside the name and the bar: a chip for CPU, a memory stick for RAM, a drive for
+SSD and a cube for GPU. They are Apple's own built-in icons (SF Symbols), so they match the
+rest of macOS; Apple has no graphics-card icon, and a 3D cube is the usual stand-in for
+graphics. When the mouse is on a row, its icon turns white with the rest of the row. The
+menu is 20 points wider so the detail lines keep their room.
+
+**For later readings:** each module names its own icon (`symbolName`), so Network, Battery
+or Fans will bring theirs ("network", "battery.100", "fanblades" exist).
+
+**Checked:** drawn with `--render` in light and dark (`Design/menu-light-over-wallpaper.png`,
+`Design/menu-dark-over-wallpaper.png`); installed as 0.7.1.
+
+**Made blue (build 15):** asked "Keep the icons grey?", the owner chose "Make them blue".
+The icons now use the bars' blue (`Palette.accent`, a lighter step in dark mode) and still
+turn white on the highlighted row, whose background is blue itself. Checked: redrawn in
+light and dark, where the icons and the bars measure the same colour; the two menu
+pictures in `Design/` were replaced; installed as 0.7.1 (build 15). Not yet seen with the
+real menu open on screen.
+
+## 2026-12-05 — A graphics card for the GPU row (build 16)
+
+**Request:** "can we change the GPU icon, give me examples". Twelve options were drawn as the
+real GPU row, dark and light (`Design/gpu-icon/options-dark.png`, `options-light.png`): the
+cube of the time, three drawn for Baro (Apple has no graphics-card symbol) and eight of
+Apple's own icons. The owner picked **B, a graphics card with two fans**.
+
+**What you see:** the GPU row now starts with a small graphics card (the bracket on the left,
+two fans, the connector below), in the same blue as the other icons and white on the
+highlighted row. It fits the other rows' classic hardware pictures: chip, memory stick, drive.
+
+**How:** a row's icon is now either one of Apple's symbols or one Baro draws itself
+(`RowIcon`; `DrawnIcon.graphicsCard` in `UI/RowIcons.swift`). Modules name theirs as
+`rowIcon` (was `symbolName`). The drawing is the same as option B in
+`Design/gpu-icon/draw_gpu_options.swift`.
+
+**Checked:** built, redrawn with `--render` in light and dark (the card measures the same
+blue as the bars), the two menu pictures in `Design/` replaced, installed as 0.7.1 (build 16).
+Not yet seen with the real menu open on screen.
+
+## 2026-12-05 — Full audit (v0.7.2)
+
+**Request:** "please do Full Audit on the App, i notice one bug were i switched to dark buut
+did not change".
+
+**What was checked:** every source file (38 files, about 3,600 lines), read line by line; the
+readings against macOS's own tools (`--selftest` against `sysctl`, `vm_stat`, `df`,
+`ioreg`); Baro's own CPU, memory and leaks (`ps`, `footprint`, `leaks`, `sample`); crash
+reports; the folder and the built app for anything personal; the menu on the real screen.
+
+**Found and fixed:**
+
+1. **Dark/Light didn't reach the menu (the reported bug).** The setting changed the app's
+   look (`NSApp.appearance`), but a menu opened from the menu bar takes its look from the
+   menu bar, so with Dark chosen on a light Mac the menu and side panels stayed light. Now
+   `MenuController.applyAppearance()` gives the menu and every panel the chosen look
+   (`NSMenu.appearance`), at launch and whenever the setting changes (through the settings
+   observer in `AppDelegate`); Automatic still leaves it to macOS.
+2. **False disk-speed spike.** Read/write was one sum over all disks; ejecting a disk (a USB
+   stick, a mounted disk image) took its bytes out of the sum, the subtraction then wrapped
+   to an enormous speed for one reading, and the 2-minute chart was squashed flat for two
+   minutes. Now each disk driver is counted on its own (`DiskActivity.counters()` by
+   registry ID, `change(from:to:)`), so a disk that comes or goes never counts as activity.
+   The per-app disk figures got the same guard (a new process reusing an old one's number).
+3. **The CPU panel's "Last 2 minutes" wasn't 2 minutes.** It took one point per two
+   readings: with updates every 2 s (the owner's setting) the graph covered 4 minutes, with
+   5 s 10 minutes, and the spacing changed when the menu opened. Now one point per 2 s of
+   real time.
+4. **The built app named the account it was built in.** Its debug map listed the build
+   folder's full path (78 entries). `build.sh` now strips it (`strip -S -x`); checked: no
+   paths left, and the program shrank to 456 KB. Needed before the GitHub release (rule 4).
+
+**Checked and fine:** readings match macOS (pressure 17–18% against
+`kern.memorystatus_level` 83; wired 3.9 GB; cached files 15.2 GB; swap 4 MB of 1 GB; 560 GB
+free of 995 GB; GPU memory 1.0 GB); core layout and speeds as before; SSD health 99%. No
+crash reports. Memory: 40 MB footprint, steady; `leaks` finds 417 small leaks (20 KB) left by
+macOS's own frameworks at launch, the same number minutes later, so nothing grows. CPU with
+the menu closed (core bars, updates every 2 s): 0.57% of one core once settled (1.6% in the
+first two minutes after launch). Code: no risky force-unwraps, hardware handles released,
+impossible temperatures filtered out, app lists read off the main thread. No names, emails or
+network addresses in the code, notes or pictures; the git identity is the noreply address.
+
+**Not changed (the owner's call):** SSD read/write counts every disk, not only the internal
+SSD; a temperature sensor that stops answering keeps its last value in the average; Baro
+wakes every second even with slower updates chosen; `--render` pictures are a little lighter
+blue than the screen (a measuring mistake: see the next entry); the Design pictures show the owner's own app list (allowed by rule 4).
+
+**Checked on screen:** with macOS in Light mode and Baro set to Dark, the menu and the CPU
+panel are dark (`Design/live-0.7.2-dark-menu-cpu-panel.jpg`); switched to Light, the
+Settings window, the menu and the RAM panel turned light at once
+(`Design/live-0.7.2-light-menu-ram-panel.jpg`); then set back to Dark, the owner's choice.
+The highlighted row's icon turns white; the blue icons and the graphics card look as drawn.
+
+Installed as 0.7.2 (build 17).
+
+## 2026-12-05 — The audit's smaller items (v0.7.3)
+
+**Request:** "Fix them too" (the five smaller items the audit left open).
+
+**Done:**
+
+1. **SSD read/write is the SSD only.** USB drives and opened disk images no longer count. A
+   storage driver counts when its device is built in ("Internal") and solid state: on this Mac
+   that is the SSD, not the SD card slot (built in, but it names no medium type) and not a
+   mounted disk image (solid state, but it sits in a "File"). A Mac where nothing matches counts
+   every disk rather than none.
+2. **Temperatures never go stale.** A sensor value older than a minute is left out instead of
+   counting forever, and the first reading after a pause of more than 15 s (the menu was
+   closed) reads every sensor again, so values from the last time the menu was open never mix
+   with fresh ones. The CPU, GPU and SSD rows no longer hold on to an old temperature.
+3. **Baro wakes only when a reading is due.** The clock ticked every second; now it sleeps
+   until the next reading (updates every 2 s, menu closed: CPU every 2 s, disk and GPU every
+   4 s, RAM every 15 s). Checked first with a stand-alone timer test: a later wake-up time set
+   while the timer fires is kept (it fired at 1.1, 3.2, 5.3, 7.4, then 12.5 s). A changed update
+   speed takes effect at once (`Sampler.reschedule()`). Measured: 0.49% of one core settled,
+   menu closed (0.57% in 0.7.2).
+4. **Pictures show sample apps, not the owner's.** `--render` now lists Apple's own apps
+   (Safari, Photos, Mail, Music, Notes, Preview, Finder) with made-up figures
+   (`ProcessList.showSample`), and the Design pictures were redrawn. Pictures that can't be
+   redrawn and show the owner's apps (screenshots of the real menu, early RAM panel drawings)
+   stay on this Mac: `.gitignore` keeps them out of the public repository. The Phase 1 mockup's
+   app list now names Apple apps too.
+5. **Correction: the pictures' colours were never wrong.** The audit said `--render` pictures
+   came out a shade lighter than the screen. Reading the stored pixels directly shows the exact
+   colours (#257de0 light, #338ced dark): the measuring script had read them through the
+   Generic RGB profile. Nothing needed fixing; the claim was a measuring mistake.
+
+**Asked meanwhile:** "the colors are not changing the CPU bar menue one color orange". The
+core-bars icon gives every bar the CPU temperature's colour, orange from 60°C, and this M5 Pro
+sits at 60–68°C in normal use, so it is nearly always orange. Three options drawn in
+`Design/core-bars-colours/options.png`: A as today; B temperature with limits for Apple chips
+(orange from 80°C, red from 95°C); C each bar by its own core's work (orange from 70%, red
+from 90%, like the moving graph). He picked C (next entry).
+
+Installed as 0.7.3 (build 18).
+
+## 2026-12-05 — Core bars coloured by each core's work (v0.7.4)
+
+**Request:** "the colors are not changing the CPU bar menue one color orange", then the pick
+from `Design/core-bars-colours/options.png`: "C, each core's work".
+
+**What you see:** every bar of the core-bars icon has its own colour from its own core's
+use: blue, orange from 70% busy, red from 90%, like the moving graph. On a quiet Mac most bars
+are blue and a busy core stands out. The CPU side panel's core bars follow the same rule (they
+took the temperature's colour too and were always orange). The temperature still shows in the
+menu's CPU row and the panels, where its dot kept the 60/80°C steps (raised to 80/95°C in
+0.7.5, next entry). Settings now says "One bar
+per core, coloured by how busy it is".
+
+**Also:** with the menu closed the CPU temperature is no longer read at all (only the core bars
+needed it), and the icon's VoiceOver text is just the CPU use.
+
+**Checked:** the icon drawn with `--render` in light and dark, normal use and heavy work
+(`Design/core-bars-colours/built-icon-cores-*.png`); the CPU panel and Settings pictures
+redrawn; installed as 0.7.4 (build 19) with the owner's settings unchanged.
+
+## 2026-12-05 — Temperature dots: orange from 80°C (v0.7.5)
+
+**Request:** asked whether the temperature dots in the panels should also move to orange from
+80°C (they turned orange from 60°C, so on this M5 Pro at 60–68°C they were nearly always
+orange): "Yes, 80°C".
+
+**What you see:** the dot beside each temperature in the CPU, SSD and GPU panels is blue up to
+79°C, orange from 80°C and red from 95°C, the limits shown as option B in
+`Design/core-bars-colours/options.png` (`Heat.step`).
+
+**Checked:** a small test of the rule (65°C and 79.9°C blue, 80°C and 94.9°C orange, 95°C red,
+no reading blue); the panel pictures redrawn; installed as 0.7.5 (build 20) with the owner's
+settings unchanged.

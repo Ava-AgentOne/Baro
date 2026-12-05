@@ -1,0 +1,62 @@
+import AppKit
+import ServiceManagement
+
+/// Baro's settings, kept in UserDefaults (domain com.avaagentone.baro).
+/// The Settings window writes them; the icon, the clock and the appearance read them live.
+enum Settings {
+    enum Key {
+        static let iconStyle = "iconStyle"              // "graph" or "cores"
+        static let plainIcon = "plainIcon"              // Bool: black/white like Apple's icons
+        static let refreshInterval = "refreshInterval"  // seconds between icon updates
+        static let appearance = "appearance"            // "auto", "light" or "dark"
+    }
+
+    /// Seconds between menu bar icon updates while the menu is closed (1, 2 or 5).
+    static var refreshInterval: TimeInterval {
+        let value = UserDefaults.standard.double(forKey: Key.refreshInterval)
+        return [1, 2, 5].contains(value) ? value : 1
+    }
+
+    /// The look chosen for the menu, side panels and Settings window; nil follows macOS.
+    static var chosenAppearance: NSAppearance? {
+        switch UserDefaults.standard.string(forKey: Key.appearance) {
+        case "light": return NSAppearance(named: .aqua)
+        case "dark": return NSAppearance(named: .darkAqua)
+        default: return nil
+        }
+    }
+
+    /// Light or dark windows (the Settings window), or whatever macOS uses. The menu ignores
+    /// this: a menu opened from the menu bar takes its look from the menu bar, so
+    /// `MenuController.applyAppearance()` gives the menus the chosen look themselves.
+    static func applyAppearance() {
+        let chosen = chosenAppearance
+        if NSApp.appearance?.name != chosen?.name { NSApp.appearance = chosen }
+    }
+}
+
+/// "Open Baro at login", through macOS's own login items (System Settings › General ›
+/// Login Items lists it, and the switch can be turned off there too).
+enum LoginItem {
+    static var isEnabled: Bool {
+        SMAppService.mainApp.status == .enabled
+    }
+
+    /// Turns it on or off; returns a plain message when macOS needs the person to approve it.
+    static func set(_ enabled: Bool) -> String? {
+        do {
+            if enabled {
+                try SMAppService.mainApp.register()
+            } else {
+                try SMAppService.mainApp.unregister()
+            }
+        } catch {
+            if SMAppService.mainApp.status == .requiresApproval {
+                return "Allow Baro in System Settings › General › Login Items."
+            }
+            return "macOS didn't accept that change: \(error.localizedDescription)"
+        }
+        return SMAppService.mainApp.status == .requiresApproval
+            ? "Allow Baro in System Settings › General › Login Items." : nil
+    }
+}

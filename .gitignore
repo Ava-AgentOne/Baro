@@ -1,0 +1,18 @@
+# build output
+.build/
+build/
+.DS_Store
+
+# written into this folder by the Claude Code projects hub: never commit
+Conversations/
+_raw-sessions/
+Terminal-Sessions.md
+*.private.md
+
+# Pictures that show the owner's own apps (screenshots of the real menu, early RAM panel
+# drawings): they stay on this Mac, out of the public repository (audit, 2026-12-05).
+# The pictures `--render` draws now show sample apps instead.
+Design/live-*.jpg
+Design/phase3-ram-panel.jpg
+Design/ram-panel-cards-*.png
+Design/ram-panel-thin-*.png

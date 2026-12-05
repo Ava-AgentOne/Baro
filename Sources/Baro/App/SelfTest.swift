@@ -1,0 +1,239 @@
+import AppKit
+import SwiftUI
+
+/// `Baro --selftest`: prints what this Mac reports, then three readings one second apart.
+/// Used to check the readers against Apple's own tools without opening the menu.
+enum SelfTest {
+    static func run() {
+        let profile = HardwareProfile.read()
+        print("Model   \(profile.productName) [\(profile.modelIdentifier)]")
+        let groups = profile.coreGroups.map { "\($0.cores) \($0.name)" }.joined(separator: " + ")
+        print("Chip    \(profile.chip), \(profile.logicalCPUs) cores: \(groups)")
+        let layout = profile.coreGroups.indices.map { group -> String in
+            let cores = profile.groupOfCore.indices.filter { profile.groupOfCore[$0] == group }
+            return "\(profile.coreGroups[group].name) = cores \(cores.map(String.init).joined(separator: ","))"
+        }
+        print("Layout  " + layout.joined(separator: "; "))
+        print("Memory  \(Format.memorySize(profile.memoryBytes)), GPU cores: \(profile.gpuCores.map(String.init) ?? "unknown")")
+        print("Header  \(profile.modelName) / \(profile.summaryLine)")
+
+        let started = Date()
+        let temperatures = Temperatures(modelIdentifier: profile.modelIdentifier)
+        temperatures.discoverNow()
+        let counts = ThermalPart.allCases.map { "\($0.rawValue) \(temperatures.sensorCount($0))" }.joined(separator: ", ")
+        print(String(format: "Sensors %@ (found in %.2f s)", counts, Date().timeIntervalSince(started)))
+        for part in ThermalPart.allCases {
+            let readStart = Date()
+            if let reading = temperatures.read(part) {
+                print(String(format: "        %@: average %.1f°, hottest %.1f° (%d sensors, read in %.1f ms)",
+                             part.rawValue, reading.average, reading.hottest, reading.sensors,
+                             Date().timeIntervalSince(readStart) * 1000))
+            }
+        }
+
+        if let frequency = CPUFrequency() {
+            _ = frequency.sample()
+            Thread.sleep(forTimeInterval: 1)
+            let readStart = Date()
+            let clusters = frequency.sample() ?? []
+            let took = Date().timeIntervalSince(readStart) * 1000
+            let text = clusters.map { "\($0.type)\($0.index) " + ($0.mhz.map { Format.gigahertz($0) } ?? "–") }
+            print(String(format: "Speed   %@ (read in %.1f ms)", text.joined(separator: ", "), took))
+        } else {
+            print("Speed   IOReport not available")
+        }
+
+        let modules = ModuleRegistry.makeModules(profile: profile, temperatures: temperatures)
+        for pass in 1...3 {
+            Thread.sleep(forTimeInterval: 1)
+            print("-- reading \(pass)")
+            for module in modules {
+                module.sample(.menu)
+                let row = module.row
+                let name = module.title.padding(toLength: 4, withPad: " ", startingAt: 0)
+                let value = row.value.padding(toLength: 5, withPad: " ", startingAt: 0)
+                print("   \(name) \(value) \(row.detail)")
+            }
+        }
+
+        for module in modules {
+            if let cpu = module as? CPUModule {
+                let grouped = zip(cpu.groups, cpu.coresByGroup).map { group, cores in
+                    "\(group.name): " + cores.map { Format.percent($0) }.joined(separator: " ")
+                }
+                print("Cores   " + grouped.joined(separator: " | "))
+                let speeds = zip(cpu.groups, cpu.groupSpeeds).map { "\($0.name) " + ($1.map { Format.gigahertz($0) } ?? "–") }
+                print("Speeds  overall " + (cpu.speed.map { Format.gigahertz($0) } ?? "–") + "; " + speeds.joined(separator: ", "))
+            }
+            if let memory = module as? MemoryModule, let snapshot = memory.snapshot {
+                print("RAM     app \(Format.memory(snapshot.app)), wired \(Format.memory(snapshot.wired)), " +
+                      "compressed \(Format.memory(snapshot.compressed)), cached files \(Format.memory(snapshot.cachedFiles)), " +
+                      "free \(Format.memory(snapshot.free)), pressure \(snapshot.pressureState.rawValue), " +
+                      "swap \(Format.memory(snapshot.swapUsed)) of \(Format.memory(snapshot.swapTotal))")
+                let psStart = Date()
+                memory.processes.refreshNow()
+                let took = Date().timeIntervalSince(psStart) * 1000
+                let apps = memory.busiestApps.map { "\($0.name) \(Format.memory($0.memory))" }.joined(separator: ", ")
+                print(String(format: "Apps    %@ (ps + grouping %.0f ms)", apps, took))
+            }
+            if module is StorageModule {
+                if let report = SSDHealth.read() {
+                    print("Health  \(report.health)% (spare \(report.availableSpare)%, warning \(report.criticalWarning ? "yes" : "no"), " +
+                          "\(Format.diskSize(Int64(report.bytesWritten))) written, \(report.powerOnHours) hours on, " +
+                          "\(report.mediaErrors) media errors)")
+                } else {
+                    print("Health  not reported")
+                }
+            }
+            if let disk = (module as? StorageModule)?.snapshot {
+                print("SSD     \(disk.name): used \(Format.diskSize(disk.used)), purgeable \(Format.diskSize(disk.purgeable)), " +
+                      "free \(Format.diskSize(disk.free)), total \(Format.diskSize(disk.total))")
+            }
+        }
+    }
+
+    /// Apple's own apps with made-up figures, shown in the `--render` pictures instead of this
+    /// Mac's apps (`ProcessList.showSample`).
+    private static let sampleApps: [AppUsage] = [
+        AppUsage(name: "Safari", bundlePath: "/Applications/Safari.app", memory: 3_400_000_000, cpu: 0.182,
+                 diskRead: 1_900_000, diskWrite: 520_000),
+        AppUsage(name: "Photos", bundlePath: "/System/Applications/Photos.app", memory: 1_500_000_000, cpu: 0.094,
+                 diskRead: 8_800_000, diskWrite: 3_100_000),
+        AppUsage(name: "Mail", bundlePath: "/System/Applications/Mail.app", memory: 860_000_000, cpu: 0.021,
+                 diskRead: 610_000, diskWrite: 240_000),
+        AppUsage(name: "Music", bundlePath: "/System/Applications/Music.app", memory: 640_000_000, cpu: 0.043,
+                 diskRead: 380_000, diskWrite: 40_000),
+        AppUsage(name: "Notes", bundlePath: "/System/Applications/Notes.app", memory: 350_000_000, cpu: 0.008,
+                 diskRead: 0, diskWrite: 30_000),
+        AppUsage(name: "Preview", bundlePath: "/System/Applications/Preview.app", memory: 290_000_000, cpu: 0.004,
+                 diskRead: 0, diskWrite: 0),
+        AppUsage(name: "Finder", bundlePath: "/System/Library/CoreServices/Finder.app", memory: 210_000_000, cpu: 0.013,
+                 diskRead: 120_000, diskWrite: 40_000),
+    ]
+
+    /// `Baro --render <folder>`: draws the RAM panel (light and dark) and both icon
+    /// styles into PNG files, so the drawing can be checked without opening the menu.
+    static func render(to folder: String) {
+        _ = NSApplication.shared
+        let profile = HardwareProfile.read()
+        let memory = MemoryModule(profile: profile)
+        memory.sample(.menu)
+        memory.processes.showSample(sampleApps)
+        print("pressure history points: \(memory.pressureHistory.values.count)")
+
+        renderPanel(RAMPanelView(module: memory), name: "ram-panel", folder: folder)
+
+        // The CPU, SSD and GPU panels, after a few seconds of readings.
+        let temperatures = Temperatures(modelIdentifier: profile.modelIdentifier)
+        temperatures.discoverNow()
+        let cpu = CPUModule(profile: profile, temperatures: temperatures)
+        let disk = StorageModule(temperatures: temperatures)
+        let gpu = GPUModule(profile: profile, temperatures: temperatures)
+        for _ in 0..<10 {
+            Thread.sleep(forTimeInterval: 0.5)
+            cpu.sample(.menu)   // speed: first call starts the window, a later one fills it
+            disk.sample(.menu)
+            gpu.sample(.menu)
+        }
+        cpu.processes.showSample(sampleApps)
+        disk.processes.showSample(sampleApps)
+        disk.sample(.panel)   // reads the SSD health report
+        renderPanel(CPUPanelView(module: cpu), name: "cpu-panel", folder: folder)
+        renderPanel(SSDPanelView(module: disk), name: "ssd-panel", folder: folder)
+        renderPanel(GPUPanelView(module: gpu), name: "gpu-panel", folder: folder)
+
+        // The main menu: its pieces stacked the way the menu shows them.
+        var pieces: [NSView] = [MenuHeaderView(title: profile.modelName, subtitle: profile.summaryLine), MenuSeparatorView()]
+        for module in [cpu, memory, disk, gpu] as [TelemetryModule] {
+            pieces.append(MenuRowView(title: module.title, icon: module.rowIcon, summary: module.row))
+        }
+        pieces += [MenuSeparatorView(),
+                   MenuActionView(title: "Settings…", shortcut: "⌘,", roundBottom: false) {},
+                   MenuActionView(title: "Quit Baro", shortcut: "⌘Q", roundBottom: true) {}]
+        let menuView = FlippedView(frame: NSRect(x: 0, y: 0, width: MenuRowView.size.width,
+                                                 height: pieces.reduce(0) { $0 + $1.frame.height }))
+        var top: CGFloat = 0
+        for piece in pieces {
+            piece.frame.origin = NSPoint(x: 0, y: top)
+            menuView.addSubview(piece)
+            top += piece.frame.height
+        }
+        renderPanel(menuView, name: "menu", folder: folder)
+
+        // The Settings window, in an off-screen window so SwiftUI lays it out.
+        for (mode, appearance) in [("light", NSAppearance.Name.aqua), ("dark", NSAppearance.Name.darkAqua)] {
+            let hosting = NSHostingView(rootView: SettingsView(coreGroupSizes: profile.coreGroups.map(\.cores), chip: profile.chip))
+            let window = NSWindow(contentRect: NSRect(origin: .zero, size: hosting.fittingSize),
+                                  styleMask: [.titled], backing: .buffered, defer: false)
+            window.appearance = NSAppearance(named: appearance)
+            window.contentView = hosting
+            hosting.frame = NSRect(origin: .zero, size: hosting.fittingSize)
+            hosting.layoutSubtreeIfNeeded()
+            save(hosting, background: NSColor.windowBackgroundColor, to: "\(folder)/settings-\(mode).png")
+        }
+
+        let graph = [0.05, 0.08, 0.06, 0.1, 0.12, 0.2, 0.35, 0.5, 0.72, 0.95, 0.6, 0.3, 0.15, 0.1, 0.08, 0.06]
+        let groups = [[0.12, 0.3, 0.05, 0.6, 0.9, 0.2], [0.02, 0.05, 0.1, 0.03, 0.74, 0.2, 0.05, 0.08, 0.02, 0.6, 0.1, 0.03]]
+        let busy = [[0.95, 0.88, 0.97, 0.91, 0.76, 0.93], [0.82, 0.9, 0.64, 0.95, 0.71, 0.86, 0.92, 0.58, 0.88, 0.97, 0.69, 0.8]]
+        let icons: [(String, NSImage)] = [
+            ("icon-graph", IconRenderer.movingGraph(graph, plain: false)),
+            ("icon-cores", IconRenderer.coreBars(groups, plain: false)),
+            ("icon-cores-busy", IconRenderer.coreBars(busy, plain: false)),
+        ]
+        for (name, image) in icons {
+            for (suffix, appearance, background) in [("light", NSAppearance.Name.aqua, 0xe9ebef as UInt32),
+                                                     ("dark", NSAppearance.Name.darkAqua, 0x1e1f22 as UInt32)] {
+                let view = NSImageView(frame: NSRect(origin: .zero, size: NSSize(width: image.size.width + 8, height: 24)))
+                view.image = image
+                view.imageScaling = .scaleNone
+                view.appearance = NSAppearance(named: appearance)
+                save(view, background: NSColor(hex: background), to: "\(folder)/\(name)-\(suffix).png", scale: 6)
+            }
+        }
+        print("Rendered into \(folder)")
+    }
+
+    /// A panel in light and dark, on a plain menu colour and over a colourful wallpaper seen
+    /// through frosted glass (to judge how see-through the cards are).
+    private static func renderPanel(_ panel: NSView, name: String, folder: String) {
+        for (mode, appearance, menuColour) in [("light", NSAppearance.Name.aqua, 0xf4f4f6 as UInt32),
+                                               ("dark", NSAppearance.Name.darkAqua, 0x232326 as UInt32)] {
+            panel.appearance = NSAppearance(named: appearance)
+            save(panel, background: NSColor(hex: menuColour), to: "\(folder)/\(name)-\(mode).png")
+            save(panel, to: "\(folder)/\(name)-\(mode)-over-wallpaper.png") { rect in
+                NSGradient(colors: [NSColor(hex: 0x2a6fd9), NSColor(hex: 0xa24bd6), NSColor(hex: 0xf08a3c)])?
+                    .draw(in: rect, angle: -60)
+                NSColor(hex: menuColour, alpha: 0.72).setFill()
+                rect.fill()
+            }
+        }
+    }
+
+    private static func save(_ view: NSView, background: NSColor, to path: String, scale: CGFloat = 2) {
+        save(view, to: path, scale: scale) { rect in
+            background.setFill()
+            rect.fill()
+        }
+    }
+
+    private static func save(_ view: NSView, to path: String, scale: CGFloat = 2, background: (NSRect) -> Void) {
+        let size = view.bounds.size
+        guard let rep = NSBitmapImageRep(bitmapDataPlanes: nil, pixelsWide: Int(size.width * scale), pixelsHigh: Int(size.height * scale),
+                                         bitsPerSample: 8, samplesPerPixel: 4, hasAlpha: true, isPlanar: false,
+                                         colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 0) else { return }
+        rep.size = size
+        NSGraphicsContext.saveGraphicsState()
+        NSGraphicsContext.current = NSGraphicsContext(bitmapImageRep: rep)
+        view.effectiveAppearance.performAsCurrentDrawingAppearance {
+            background(NSRect(origin: .zero, size: size))
+        }
+        NSGraphicsContext.restoreGraphicsState()
+        view.cacheDisplay(in: view.bounds, to: rep)
+        try? rep.representation(using: .png, properties: [:])?.write(to: URL(fileURLWithPath: path))
+    }
+}
+
+/// A plain container whose y axis runs downward, for stacking menu pieces in `--render`.
+private final class FlippedView: NSView {
+    override var isFlipped: Bool { true }
+}
