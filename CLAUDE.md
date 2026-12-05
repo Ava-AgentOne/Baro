@@ -58,6 +58,7 @@ The same build must run on both without code changes.
 
 ```
 Baro/
+  LICENSE                MIT, holder "Ava-AgentOne" (as ollama-intel; no personal name)
   Package.swift          SwiftPM, macOS 14+, Swift 5 language mode (see below)
   build.sh               build / --install / --selftest
   Resources/Info.plist   bundle id com.avaagentone.baro (PenPilot's naming), LSUIElement
@@ -186,7 +187,7 @@ Baro's own checks (2026-12-05). Re-check each on the Mac Studio.
 
 - Public on GitHub: rule 4 covers everything, git history included. The repository
   exists: https://github.com/Ava-AgentOne/Baro (public by the owner's choice, first push
-  2026-12-05). No licence yet: decide before inviting friends. Push only when he asks.
+  2026-12-05). MIT licence since 2026-12-05 (`LICENSE`). Push only when he asks.
 - Updates the PenPilot way (shipped 2026-10-19, PenPilot's dev log has the details): a
   public releases repo with a `latest.json` feed; the app downloads only from that repo,
   checks the SHA-256, swaps the .app with a backup, strips quarantine and relaunches.

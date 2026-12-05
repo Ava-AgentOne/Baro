@@ -707,3 +707,12 @@ and none of the pictures that show the owner's own apps (they are kept out by `.
 **Still open for Phase 5:** the public releases repository with its `latest.json` feed and the
 update checker in the app, a licence (without one, others may read the code but not reuse it),
 and the Developer ID question.
+
+## 2026-12-05 — MIT licence
+
+**Request:** "add an MIT licence".
+
+**Done:** `LICENSE` with the MIT text, the same file as ollama-intel's: "Copyright (c) 2026
+Ava-AgentOne", the GitHub name rather than a personal one (rule 4). The README says in plain
+words what it allows. Still open for Phase 5: the releases feed, the update checker and the
+Developer ID question.

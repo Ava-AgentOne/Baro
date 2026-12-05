@@ -52,3 +52,8 @@ https://github.com/Ava-AgentOne/Baro. Next: Phase 5, a release friends can insta
 them about updates.
 
 Plan and history: [DEV-LOG.md](DEV-LOG.md).
+
+## Licence
+
+Baro is free to use, copy, change and share under the MIT licence: see [LICENSE](LICENSE).
+Whoever passes it on keeps the licence text with it; it comes without any guarantee.
