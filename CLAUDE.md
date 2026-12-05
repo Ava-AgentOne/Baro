@@ -3,10 +3,13 @@
 **What this is:** a native macOS menu bar app. The menu bar icon shows live activity as
 bars (style B: a moving CPU graph; style D: one heat-coloured bar per core); a click opens a menu with one row per reading; hovering a row opens a side
 panel. Started 2026-12-04 as "Barometer"; renamed **Baro** on 2026-12-05 (the owner wanted a short
-name). **Status: Phase 4 done, v0.7.5 installed 2026-12-05: Settings, start at login, the name Baro,
-the app icon (the Dial on grey), an icon beside each menu row, and the fixes from a full audit (DEV-LOG). Public on GitHub since 2026-12-05:
-https://github.com/Ava-AgentOne/Baro (`main`, remote `origin`). Next: Phase 5, the release with
-updates, on the owner's go-ahead.** Roadmap and history: `DEV-LOG.md`. Plain-language overview for the owner:
+name). **Status: Phase 5 under way. v0.8.0 installed 2026-12-05: the updater (a line in the menu,
+the update window that opens by itself once per version: his choice A; Settings › Software update),
+on top of Phase 4 (Settings, start at login, the name Baro, the app icon, row icons, the full audit's
+fixes). Public on GitHub since 2026-12-05: https://github.com/Ava-AgentOne/Baro (`main`, remote
+`origin`). The release key was made 2026-12-05 (this Mac's Keychain; public half in Info.plist).
+Next: `./release.sh test 0.8.0` and the real test here (approved), then `./release.sh promote
+0.8.0` on his OK (DEV-LOG).** Roadmap and history: `DEV-LOG.md`. Plain-language overview for the owner:
 `README.md`.
 
 **Target Macs:** the current MacBook Pro (Apple M5 Pro, Mac17,8, 6 Super + 12
@@ -34,6 +37,11 @@ The same build must run on both without code changes.
      The owner launches it from /Applications, so install after every change he should see.
    - `./build.sh --selftest` prints what the Mac reports plus three readings; compare
      them with `vm_stat`, `sysctl`, `df` and `ioreg` after touching a reader.
+   - `Scripts/test-update.sh` (after `./build.sh`) tests the updater offline: throwaway copies
+     under the bundle id `com.avaagentone.baro.updatetest` and a throwaway key, 16 checks
+     (a good update, five refused ones, version order, the window opening by itself once).
+     Run it after touching `Update/` and before every release. In Claude's shell run it with
+     `TMPDIR=<scratchpad>`: elsewhere the sandbox adds warnings to the copies' output.
    - Version: `CFBundleShortVersionString` / `CFBundleVersion` in `Resources/Info.plist`.
    - App icon: `swift Design/app-icon/draw_icons.swift <folder>` draws `icon-A.png`; copy it
      to `Design/app-icon/icon-A-dial.png`, make the ten sizes with `sips -s format png -z N N`
@@ -61,7 +69,11 @@ Baro/
   LICENSE                MIT, holder "Ava-AgentOne" (as ollama-intel; no personal name)
   Package.swift          SwiftPM, macOS 14+, Swift 5 language mode (see below)
   build.sh               build / --install / --selftest
-  Resources/Info.plist   bundle id com.avaagentone.baro (PenPilot's naming), LSUIElement
+  release.sh             test / promote / notes: publishes a version on Baro's GitHub page
+  CHANGELOG.md           what's new per version; release.sh takes its "- " lines as the notes
+  Scripts/               release-tool.swift (release key, signatures, latest.json), test-update.sh
+  Resources/Info.plist   bundle id com.avaagentone.baro (PenPilot's naming), LSUIElement,
+                         BaroUpdatePublicKey (the release key's public half, once made)
   Resources/AppIcon.icns the app icon, made from Design/app-icon/icon-A-dial.png
   Sources/Baro/
     App/        main.swift, AppDelegate, StatusItemController (icon), MenuController, SelfTest,
@@ -73,9 +85,11 @@ Baro/
                 CPUFrequency (IOReport + pmgr speed-step tables), SSDHealth (NVMe SMART log),
                 ProcessList (+ AppIcons; CPU, memory and per-app disk use)
     Modules/    CPU/, Memory/, Storage/, GPU/: one module and its panel view each
+    Update/     UpdateFeed (latest.json, version order), Updater (check, download, verify,
+                swap), UpdateWindow (the window, SwiftUI)
     UI/         Format, Palette (validated colours), IconRenderer (styles B and D),
                 MenuRowView (+ MenuHeaderView), RowIcons (+ DrawnIcon), PanelDrawing (cards, dials, charts, bars, rows),
-                CardPanelView (the shared 240-pt panel frame)
+                CardPanelView (the shared 240-pt panel frame), UpdateBannerView (the menu's update line)
   Design/       approved mockups
 ```
 
@@ -116,7 +130,8 @@ Baro/
 - **Light on the Mac:** only cheap readings while the menu is closed; process lists and
   full sensor sweeps only while a panel is open. v0.1.0 measured 0.81% of one core with the
   menu closed (DEV-LOG, Phase 2); v0.7.2 measured 0.57% settled (core bars, 2-s updates), v0.7.3 0.49% (wakes only when due),
-  40 MB, leaks not growing (2026-12-05; the first two minutes after launch run higher).
+  40 MB, leaks not growing (2026-12-05; the first two minutes after launch run higher); v0.8.0
+  with the updater the same 0.49%, 17 MB footprint before the menu was first opened.
   Re-measure after adding any reader. Measure with `ps -o
   time=` over 60–90 s, not `%cpu`.
 
@@ -188,10 +203,35 @@ Baro's own checks (2026-12-05). Re-check each on the Mac Studio.
 - Public on GitHub: rule 4 covers everything, git history included. The repository
   exists: https://github.com/Ava-AgentOne/Baro (public by the owner's choice, first push
   2026-12-05). MIT licence since 2026-12-05 (`LICENSE`). Push only when he asks.
-- Updates the PenPilot way (shipped 2026-10-19, PenPilot's dev log has the details): a
-  public releases repo with a `latest.json` feed; the app downloads only from that repo,
-  checks the SHA-256, swaps the .app with a backup, strips quarantine and relaunches.
-  Test pre-release first, then promote. No paid signature needed.
+- Updates the PenPilot way (its `desktop/app/updater.cjs`), built in 0.8.0 (2026-12-05), with
+  two changes. **Releases live on Baro's own GitHub page**, not in a second repository: PenPilot
+  needed one while its code was private, and Baro's is public. **Each zip is also signed** with
+  the release key (Ed25519).
+  - The feed is `releases/latest/download/latest.json`, the newest non-test release. Test
+    releases are pre-releases, so they are never "latest".
+  - Downloads are allowed only from `releases/download/`. The app checks the SHA-256, the
+    signature, the bundle id and version inside, and the code signature.
+  - A script started with `posix_spawn` + `POSIX_SPAWN_SETSID` (so it outlives Baro) swaps the
+    .app with a backup, strips quarantine and reopens it. No paid signature needed.
+- **The release key:** the private half lives only in this Mac's Keychain (item "Baro release
+  key", account "release"; made 2026-12-05 with `swift Scripts/release-tool.swift create-key`). The
+  public half is `BaroUpdatePublicKey` in `Resources/Info.plist`; without it a build installs
+  nothing.
+  - Never print, log or commit the private half.
+  - Backup: `backup-key`, which **he runs himself**, puts it on the clipboard for his password
+    manager. `restore-key` brings it to another Mac (the Mac Studio).
+  - If it were lost, friends would download the next version by hand once.
+- **Release steps:**
+  1. Add a `## <version>` section to `CHANGELOG.md` and set the version in Info.plist.
+  2. Run `./build.sh` and `Scripts/test-update.sh`.
+  3. Commit and push (when he asks).
+  4. Run `./release.sh test <version>`.
+  5. Try it on this Mac: `pkill -x Baro; open /Applications/Baro.app --args --test-update-feed
+     <the test release's latest.json> --test-pretend-version 0.0.1` (the script prints it).
+  6. Run `./release.sh promote <version>`.
+- Test switches, launch arguments only: `--test-update-feed <url>` (its files must sit next to
+  it), `--test-pretend-version <v>`, `--test-install-now`, and `--check-update` (prints what the
+  feed offers).
 - Without a paid Apple Developer ID, a friend's first launch needs System Settings ›
   Privacy & Security › Open Anyway, once. A Developer ID removes that, but the
   certificate carries the account holder's legal or company name, which clashes with
@@ -201,7 +241,7 @@ Baro's own checks (2026-12-05). Re-check each on the Mac Studio.
 - Unknown chips: never crash and never show a wrong number; hide what can't be read.
   Sensor-table additions ship through the updater.
 
-## Capability inventory (v0.7.5, 2026-12-05)
+## Capability inventory (v0.8.0, 2026-12-05)
 
 - Name and look: **Baro** in Applications, with its own app icon (the panels' dial on a
   grey tile, made dark grey, then lighter twice, on request). Bundle id `com.avaagentone.baro`; until 2026-12-05 it was Barometer /
@@ -240,13 +280,27 @@ Baro's own checks (2026-12-05). Re-check each on the Mac Studio.
   menu spacing (filled with glass) is switched off with NSMenu's private
   `_setHasPadding:onEdge:` (checked with `responds(to:)` first), in
   `MenuController.removeEdgeSpacing`.
-- Background reads with the menu closed: CPU at the update speed (icon), disk counters and GPU
+- Background reads with the menu closed: CPU at the refresh speed (icon), disk counters and GPU
   every 4 s, RAM pressure every 15 s. App lists only while a panel is open.
+- Updates (0.8.0, Phase 5; pictures `Design/updates/`):
+  - **Checks:** a check 60 s after launch, then every 6 h (1 h after a failed one), unless the
+    setting is off. A newer version adds `UpdateBannerView` under the menu's header, and the
+    update window opens by itself once per version (`orderFrontRegardless`: it doesn't take
+    the keyboard).
+  - **The window:** ready (notes, Later / Install Now), downloading (progress, Cancel), or
+    failed (Open Download Page / OK).
+  - **After an install:** if Baro restarts as the older version, the window says so.
+  - Downloads go to `~/Library/Caches/<bundle id>/Update/pending`, which is removed at the next
+    launch after its `swap.log` goes into the system log (subsystem `com.avaagentone.baro`,
+    category `update`).
 - Settings window (menu › Settings…, ⌘,, or reopening the app): icon style, colour or plain,
-  update speed (1/2/5 s while the menu is closed), appearance (auto/light/dark: `NSApp.appearance` for
+  refresh speed ("Refresh", 1/2/5 s while the menu is closed; labelled "Updates" until 0.8.0),
+  Software update (check automatically, Check Now / Install…, last check), appearance (auto/light/dark: `NSApp.appearance` for
   the Settings window, and `NSMenu.appearance` on the menu and every panel, because a menu
   opened from the menu bar takes the menu bar's look; `MenuController.applyAppearance`), open at login (`SMAppService.mainApp`). Keys: `iconStyle`,
-  `plainIcon`, `refreshInterval`, `appearance` in com.avaagentone.baro.
-- `--selftest` and `--render <folder>` command-line checks (render includes the Settings
-  window and shows sample apps, not this Mac's: the pictures go into the published Design folder); `--dock` test switch.
-- Not built yet: per-group temperatures, update checker (Phase 5).
+  `plainIcon`, `refreshInterval`, `appearance`, `checkForUpdates`, `lastUpdateCheck`,
+  `updateWindowShown`, `updateAttempt` in com.avaagentone.baro.
+- `--selftest`, `--check-update` and `--render <folder>` command-line checks (render includes
+  the Settings window, the menu with the update line and the update window; it shows sample apps,
+  not this Mac's: the pictures go into the published Design folder); `--dock` test switch.
+- Not built yet: per-group temperatures.

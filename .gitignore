@@ -7,6 +7,7 @@ build/
 Conversations/
 _raw-sessions/
 Terminal-Sessions.md
+Runtime-AI-Calls.md
 *.private.md
 
 # Pictures that show the owner's own apps (screenshots of the real menu, early RAM panel
@@ -16,3 +17,7 @@ Design/live-*.jpg
 Design/phase3-ram-panel.jpg
 Design/ram-panel-cards-*.png
 Design/ram-panel-thin-*.png
+
+# What release.sh builds for each version (zip, disk image, latest.json): it goes to GitHub,
+# not into the repository.
+release/

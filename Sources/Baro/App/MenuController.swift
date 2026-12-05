@@ -8,6 +8,7 @@ final class MenuController: NSObject, NSMenuDelegate {
     var onClose: (() -> Void)?
     var onPanelChange: ((String?) -> Void)?
     var onOpenSettings: (() -> Void)?
+    var onOpenUpdate: (() -> Void)?
 
     private struct Row {
         let module: TelemetryModule
@@ -17,6 +18,7 @@ final class MenuController: NSObject, NSMenuDelegate {
         let panelView: NSView?
     }
     private var rows: [Row] = []
+    private var updateItem: NSMenuItem?
     private var openPanelID: String?
     private(set) var isOpen = false
 
@@ -106,6 +108,29 @@ final class MenuController: NSObject, NSMenuDelegate {
         item.view = MenuSeparatorView()
         item.isEnabled = false
         return item
+    }
+
+    /// The line under the header while a newer version waits (Phase 5); nil takes it away.
+    func showUpdate(version: String?) {
+        if let version {
+            if let banner = updateItem?.view as? UpdateBannerView {
+                banner.version = version
+            } else {
+                let item = NSMenuItem(title: "", action: #selector(openUpdate), keyEquivalent: "")
+                item.target = self
+                item.view = UpdateBannerView(version: version) { [weak self] in self?.openUpdate() }
+                menu.insertItem(item, at: 1)   // right under the header
+                updateItem = item
+            }
+            updateItem?.title = "Baro \(version) is ready. Install…"   // what VoiceOver reads
+        } else if let item = updateItem {
+            menu.removeItem(item)
+            updateItem = nil
+        }
+    }
+
+    @objc private func openUpdate() {
+        DispatchQueue.main.async { [weak self] in self?.onOpenUpdate?() }
     }
 
     @objc private func openSettings() {

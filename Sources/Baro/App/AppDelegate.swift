@@ -6,6 +6,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var menuController: MenuController?
     private var temperatures: Temperatures?
     private var settingsWindow: SettingsWindowController?
+    private var updater: Updater?
+    private var updateWindow: UpdateWindowController?
     private var defaultsObserver: NSObjectProtocol?
 
     func applicationDidFinishLaunching(_ notification: Notification) {
@@ -24,25 +26,39 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         menuController.onOpen = { [weak sampler] in sampler?.setLevel(.menu) }
         menuController.onClose = { [weak sampler] in sampler?.setLevel(.icon) }
         menuController.onPanelChange = { [weak sampler] moduleID in sampler?.setPanel(moduleID) }
-        let settingsWindow = SettingsWindowController(profile: profile)
+        // New versions (Phase 5): the line in the menu, the update window, Settings' section.
+        let updater = Updater()
+        let updateWindow = UpdateWindowController(updater: updater)
+        updater.onShowWindow = { [weak updateWindow] activate in updateWindow?.show(activate: activate) }
+        updater.onReleaseChange = { [weak updater, weak menuController] in
+            menuController?.showUpdate(version: updater?.release?.version)
+        }
+        menuController.onOpenUpdate = { [weak updateWindow] in updateWindow?.show(activate: true) }
+        let settingsWindow = SettingsWindowController(profile: profile, updater: updater) { [weak updateWindow] in
+            updateWindow?.show(activate: true)
+        }
         menuController.onOpenSettings = { [weak settingsWindow] in settingsWindow?.show() }
         // A changed setting shows straight away: the icon now, not at the next tick, and the
         // light/dark choice in the Settings window, the menu and the side panels.
         defaultsObserver = NotificationCenter.default.addObserver(forName: UserDefaults.didChangeNotification,
-                                                                  object: nil, queue: .main) { [weak statusItem, weak menuController, weak sampler] _ in
+                                                                  object: nil, queue: .main) { [weak statusItem, weak menuController, weak sampler, weak updater] _ in
             statusItem?.refresh()
             Settings.applyAppearance()
             menuController?.applyAppearance()
-            sampler?.reschedule()   // a new update speed takes effect now, not at the old time
+            sampler?.reschedule()   // a new refresh speed takes effect now, not at the old time
+            MainActor.assumeIsolated { updater?.settingsChanged() }   // checks switched on or off
         }
         sampler.onTick = { [weak statusItem, weak menuController] in
             statusItem?.refresh()
             menuController?.refreshIfOpen()
         }
         sampler.start()
+        updater.start()
 
         self.temperatures = temperatures
         self.settingsWindow = settingsWindow
+        self.updater = updater
+        self.updateWindow = updateWindow
         self.sampler = sampler
         self.statusItem = statusItem
         self.menuController = menuController

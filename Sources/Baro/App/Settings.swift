@@ -9,6 +9,15 @@ enum Settings {
         static let plainIcon = "plainIcon"              // Bool: black/white like Apple's icons
         static let refreshInterval = "refreshInterval"  // seconds between icon updates
         static let appearance = "appearance"            // "auto", "light" or "dark"
+        static let checkForUpdates = "checkForUpdates"  // Bool: look for new versions (on unless switched off)
+        static let lastUpdateCheck = "lastUpdateCheck"  // Date of the last check that worked
+        static let updateWindowShown = "updateWindowShown"  // the version whose window opened by itself
+        static let updateAttempt = "updateAttempt"      // the version Baro quit to install
+    }
+
+    /// Whether Baro looks for new versions by itself (Settings › Software update). On at first.
+    static var checkForUpdates: Bool {
+        UserDefaults.standard.object(forKey: Key.checkForUpdates) as? Bool ?? true
     }
 
     /// Seconds between menu bar icon updates while the menu is closed (1, 2 or 5).

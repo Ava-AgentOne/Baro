@@ -16,6 +16,9 @@ enum SelfTest {
         print("Layout  " + layout.joined(separator: "; "))
         print("Memory  \(Format.memorySize(profile.memoryBytes)), GPU cores: \(profile.gpuCores.map(String.init) ?? "unknown")")
         print("Header  \(profile.modelName) / \(profile.summaryLine)")
+        print("Updates release key \(Updater.releaseKey() == nil ? "missing (this copy installs no updates)" : "present"); " +
+              "replacing itself: \(Updater.cannotReplaceReason() ?? "possible")")
+        print("Login   open at login \(LoginItem.isEnabled ? "on" : "off") (for this copy of the app)")
 
         let started = Date()
         let temperatures = Temperatures(modelIdentifier: profile.modelIdentifier)
@@ -111,8 +114,33 @@ enum SelfTest {
                  diskRead: 120_000, diskWrite: 40_000),
     ]
 
+    /// `Baro --check-update`: reads the release feed once (or `--test-update-feed <url>`) and
+    /// prints what it found.
+    static func checkUpdate() -> Never {
+        _ = NSApplication.shared
+        Task { @MainActor in
+            let updater = Updater()
+            let found = await updater.check()
+            if case .failed(let message) = updater.checkState {
+                print("Check failed: \(message)")
+            } else if found, let release = updater.release {
+                print("Newer version \(release.version) (this copy is \(updater.currentVersion))")
+                print("Notes   " + release.notes.joined(separator: " | "))
+                print("File    \(release.mac.url)")
+                print("        \(release.mac.size ?? 0) bytes, SHA-256 \(release.mac.sha256)")
+            } else {
+                print("No newer version (this copy is \(updater.currentVersion))")
+            }
+            print("Release key in this copy: \(Updater.releaseKey() == nil ? "missing" : "present")")
+            exit(0)
+        }
+        RunLoop.main.run()
+        exit(0)
+    }
+
     /// `Baro --render <folder>`: draws the RAM panel (light and dark) and both icon
     /// styles into PNG files, so the drawing can be checked without opening the menu.
+    @MainActor
     static func render(to folder: String) {
         _ = NSApplication.shared
         let profile = HardwareProfile.read()
@@ -160,9 +188,47 @@ enum SelfTest {
         }
         renderPanel(menuView, name: "menu", folder: folder)
 
+        // The same menu while a new version waits (Phase 5): the line under the header.
+        let updatePieces = [pieces[0], UpdateBannerView(version: "0.8.1") {}] + pieces.dropFirst()
+        let updateMenu = FlippedView(frame: NSRect(x: 0, y: 0, width: MenuRowView.size.width,
+                                                   height: updatePieces.reduce(0) { $0 + $1.frame.height }))
+        top = 0
+        for piece in updatePieces {
+            piece.frame.origin = NSPoint(x: 0, y: top)
+            updateMenu.addSubview(piece)
+            top += piece.frame.height
+        }
+        renderPanel(updateMenu, name: "menu-update", folder: folder)
+
+        // The update window at each stage, with a made-up newer version.
+        let updater = Updater(arguments: [])
+        let sample = UpdateFeed(version: "0.8.1", date: nil, minimumSystemVersion: "14.0",
+                                notes: ["Baro looks for new versions by itself and installs them when you say so.",
+                                        "Settings has a new Software update section."],
+                                mac: UpdateFile(url: "", sha256: "", size: 1_400_000, signature: ""))
+        let stages: [(String, Updater.InstallState)] = [
+            ("ready", .idle),
+            ("downloading", .downloading(received: 900_000, total: 1_400_000)),
+            ("problem", .failed("Baro can only replace itself when it's in your Applications folder. Drag Baro into Applications, open it from there, then choose Install again.")),
+        ]
+        for (stage, state) in stages {
+            updater.showSample(sample, install: state)
+            for (mode, appearance) in [("light", NSAppearance.Name.aqua), ("dark", NSAppearance.Name.darkAqua)] {
+                let hosting = NSHostingView(rootView: UpdateView(updater: updater) {})
+                let window = NSWindow(contentRect: NSRect(origin: .zero, size: hosting.fittingSize),
+                                      styleMask: [.titled], backing: .buffered, defer: false)
+                window.appearance = NSAppearance(named: appearance)
+                window.contentView = hosting
+                hosting.frame = NSRect(origin: .zero, size: hosting.fittingSize)
+                hosting.layoutSubtreeIfNeeded()
+                save(hosting, background: NSColor.windowBackgroundColor, to: "\(folder)/update-\(stage)-\(mode).png")
+            }
+        }
+
         // The Settings window, in an off-screen window so SwiftUI lays it out.
         for (mode, appearance) in [("light", NSAppearance.Name.aqua), ("dark", NSAppearance.Name.darkAqua)] {
-            let hosting = NSHostingView(rootView: SettingsView(coreGroupSizes: profile.coreGroups.map(\.cores), chip: profile.chip))
+            let hosting = NSHostingView(rootView: SettingsView(coreGroupSizes: profile.coreGroups.map(\.cores), chip: profile.chip,
+                                                               updater: Updater(arguments: []), openUpdate: {}))
             let window = NSWindow(contentRect: NSRect(origin: .zero, size: hosting.fittingSize),
                                   styleMask: [.titled], backing: .buffered, defer: false)
             window.appearance = NSAppearance(named: appearance)

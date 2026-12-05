@@ -6,15 +6,20 @@ final class SettingsWindowController {
     private var window: NSWindow?
     private let coreGroupSizes: [Int]
     private let chip: String
+    private let updater: Updater
+    private let openUpdate: () -> Void
 
-    init(profile: HardwareProfile) {
+    init(profile: HardwareProfile, updater: Updater, openUpdate: @escaping () -> Void) {
         coreGroupSizes = profile.coreGroups.map(\.cores)
         chip = profile.chip
+        self.updater = updater
+        self.openUpdate = openUpdate
     }
 
     func show() {
         if window == nil {
-            let hosting = NSHostingController(rootView: SettingsView(coreGroupSizes: coreGroupSizes, chip: chip))
+            let hosting = NSHostingController(rootView: SettingsView(coreGroupSizes: coreGroupSizes, chip: chip,
+                                                                     updater: updater, openUpdate: openUpdate))
             // The window takes its size from the SwiftUI content (without this it opened
             // as a bare title bar).
             hosting.sizingOptions = [.preferredContentSize]
@@ -34,11 +39,14 @@ final class SettingsWindowController {
 struct SettingsView: View {
     let coreGroupSizes: [Int]
     let chip: String
+    @ObservedObject var updater: Updater
+    let openUpdate: () -> Void
 
     @AppStorage(Settings.Key.iconStyle) private var iconStyle = IconStyle.graph.rawValue
     @AppStorage(Settings.Key.plainIcon) private var plainIcon = false
     @AppStorage(Settings.Key.refreshInterval) private var refreshInterval = 1.0
     @AppStorage(Settings.Key.appearance) private var appearance = "auto"
+    @AppStorage(Settings.Key.checkForUpdates) private var checkForUpdates = true
     @State private var openAtLogin = LoginItem.isEnabled
     @State private var loginNote: String?
 
@@ -61,7 +69,8 @@ struct SettingsView: View {
                     Text("Plain, like Apple's icons").tag(true)
                 }
                 .pickerStyle(.radioGroup)
-                Picker("Updates", selection: $refreshInterval) {
+                // "Refresh", not "Updates" (until 0.8.0): that word now means new versions of Baro.
+                Picker("Refresh", selection: $refreshInterval) {
                     Text("Every second").tag(1.0)
                     Text("Every 2 seconds").tag(2.0)
                     Text("Every 5 seconds").tag(5.0)
@@ -81,10 +90,14 @@ struct SettingsView: View {
                     Text(loginNote).font(.callout).foregroundStyle(.secondary)
                 }
             }
+            Section("Software update") {
+                Toggle("Check for new versions automatically", isOn: $checkForUpdates)
+                UpdateStatusRow(updater: updater, openUpdate: openUpdate)
+            }
             Section {
                 VStack(alignment: .leading, spacing: 4) {
                     Text("Baro \(version)").font(.headline)
-                    Text("Reads \(chip)'s own sensors and counters. Nothing leaves your Mac.")
+                    Text("Reads \(chip)'s own sensors and counters. Nothing about your Mac is sent anywhere: to look for new versions, Baro only downloads a small file from its GitHub page.")
                         .font(.callout).foregroundStyle(.secondary)
                 }
             }
@@ -121,5 +134,55 @@ struct SettingsView: View {
             (0..<count).map { pattern[($0 + group * 3) % pattern.count] * (group == 0 ? 1 : 0.6) }
         }
         return IconRenderer.coreBars(groups.isEmpty ? [[0.3, 0.5, 0.2]] : groups, plain: plainIcon)
+    }
+}
+
+/// The Software update section's second line: what the last check found, with Check Now, or
+/// Install… once a newer version waits (it opens the update window).
+struct UpdateStatusRow: View {
+    @ObservedObject var updater: Updater
+    let openUpdate: () -> Void
+
+    var body: some View {
+        HStack {
+            VStack(alignment: .leading, spacing: 2) {
+                Text(headline)
+                if let detail {
+                    Text(detail).font(.caption).foregroundStyle(.secondary)
+                }
+            }
+            Spacer()
+            if updater.release != nil {
+                Button("Install…", action: openUpdate)
+            } else {
+                Button("Check Now") { updater.checkNow() }
+                    .disabled(updater.checkState == .checking)
+            }
+        }
+    }
+
+    private var headline: String {
+        if let release = updater.release { return "Baro \(release.version) is ready" }
+        switch updater.checkState {
+        case .checking: return "Checking…"
+        case .failed(let message): return message
+        case .done: return "Baro \(updater.currentVersion) is the newest version"
+        case .notYet: return "You have Baro \(updater.currentVersion)"
+        }
+    }
+
+    private var detail: String? {
+        if updater.release != nil { return "You have \(updater.currentVersion)" }
+        if updater.checkState == .checking { return nil }
+        guard let last = updater.lastCheck else { return "Not checked yet" }
+        return (updater.checkState == .done ? "Checked " : "Last checked ") + Self.when(last)
+    }
+
+    /// "today at 10:42", "yesterday at 18:05", or the date.
+    static func when(_ date: Date) -> String {
+        let time = date.formatted(date: .omitted, time: .shortened)
+        if Calendar.current.isDateInToday(date) { return "today at \(time)" }
+        if Calendar.current.isDateInYesterday(date) { return "yesterday at \(time)" }
+        return date.formatted(date: .abbreviated, time: .shortened)
     }
 }

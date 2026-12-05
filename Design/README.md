@@ -91,3 +91,16 @@ stay on this Mac: `.gitignore` keeps them out of the public repository.
 `draw_core_bar_options.swift`): A today (CPU temperature, orange from 60°C), B temperature with
 limits for Apple chips (orange from 80°C, red from 95°C), C each bar by its own core's work.
 He picked **C, each core's work**: built in 0.7.4 (`built-icon-cores-*.png`).
+
+**Update screens (2026-12-05, Phase 5, waiting for his pick):** `updates/update-screens-dark.png`
+and `updates/update-screens-light.png`, drawn by `updates/draw_update_screens.swift` together with
+Baro's own code. They show 1 the line in the menu while a new version waits; 2 the update
+window (ready, installing, and if it can't update itself); 3 Settings with a Software update
+section ("Updates" becomes "Refresh"). The choice: A, the window also opens by itself once for
+each new version, or B, only the line in the menu.
+
+**Update screens, picked and built (2026-12-05, 0.8.0):** he picked **A**: the window also opens
+by itself, once for each new version. Built as drawn; the real app's pictures are
+`updates/built-menu-update-*.png` (the menu line), `updates/built-update-{ready,downloading,problem}-*.png`
+(the window; the real buttons show grey because the pictures are drawn in an inactive window),
+and `settings-*.png` (the Software update section, and "Refresh").
