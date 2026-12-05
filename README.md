@@ -47,7 +47,8 @@ It is built to grow and to move with you:
 icon styles, CPU speed, SSD health, the Settings window, start at login, the short name
 Baro, its own app icon and an icon beside each menu row. A full check of the app on 5 December
 fixed the light/dark setting in the menu and two reading mistakes (see the dev log), and the
-core bars now show each core's own work in colour. Temperature dots turn orange only from 80°C. Next: Phase 5, releasing it on GitHub so friends can install
-it and get updates.
+core bars now show each core's own work in colour. Temperature dots turn orange only from 80°C. The code is on GitHub:
+https://github.com/Ava-AgentOne/Baro. Next: Phase 5, a release friends can install that tells
+them about updates.
 
 Plan and history: [DEV-LOG.md](DEV-LOG.md).

@@ -5,8 +5,9 @@ Called Barometer until 2026-12-05 (see the last entry).
 **Status (2026-12-05):** Phase 4 done. Version 0.7.5 is in Applications under its new short
 name, **Baro**, with its own app icon (the dial on grey) and a blue icon beside each menu row. It has all four side panels
 (CPU, RAM, SSD, GPU), temperatures, CPU speed, SSD health, both menu bar icon styles and
-the Settings window with start at login; a full audit on 2026-12-05 fixed four bugs. Next: Phase 5, the release on GitHub for friends,
-when the owner says go.
+the Settings window with start at login; a full audit on 2026-12-05 fixed four bugs. The code is public at
+https://github.com/Ava-AgentOne/Baro. Next: Phase 5, the release for friends with update
+pop-ups, when the owner says go.
 
 ## Roadmap
 
@@ -690,3 +691,19 @@ orange): "Yes, 80°C".
 **Checked:** a small test of the rule (65°C and 79.9°C blue, 80°C and 94.9°C orange, 95°C red,
 no reading blue); the panel pictures redrawn; installed as 0.7.5 (build 20) with the owner's
 settings unchanged.
+
+## 2026-12-05 — First commit, now public on GitHub
+
+**Request:** "commit this", then "push it to GitHub".
+
+**Done:** the first commit, `1111c47` on `main` (82 files, the GitHub noreply identity), after
+checking every text file for names, email addresses, network addresses and folder paths. Asked
+whether the repository should be public or private, the owner chose **public**: it is
+https://github.com/Ava-AgentOne/Baro, created with `gh` and pushed over HTTPS like PenPilot.
+
+**Checked online:** the same commit on GitHub, its author the noreply address, all 82 files,
+and none of the pictures that show the owner's own apps (they are kept out by `.gitignore`).
+
+**Still open for Phase 5:** the public releases repository with its `latest.json` feed and the
+update checker in the app, a licence (without one, others may read the code but not reuse it),
+and the Developer ID question.

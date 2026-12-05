@@ -4,7 +4,9 @@
 bars (style B: a moving CPU graph; style D: one heat-coloured bar per core); a click opens a menu with one row per reading; hovering a row opens a side
 panel. Started 2026-12-04 as "Barometer"; renamed **Baro** on 2026-12-05 (the owner wanted a short
 name). **Status: Phase 4 done, v0.7.5 installed 2026-12-05: Settings, start at login, the name Baro,
-the app icon (the Dial on grey), an icon beside each menu row, and the fixes from a full audit (DEV-LOG). Next: Phase 5, the GitHub release, on the owner's go-ahead.** Roadmap and history: `DEV-LOG.md`. Plain-language overview for the owner:
+the app icon (the Dial on grey), an icon beside each menu row, and the fixes from a full audit (DEV-LOG). Public on GitHub since 2026-12-05:
+https://github.com/Ava-AgentOne/Baro (`main`, remote `origin`). Next: Phase 5, the release with
+updates, on the owner's go-ahead.** Roadmap and history: `DEV-LOG.md`. Plain-language overview for the owner:
 `README.md`.
 
 **Target Macs:** the current MacBook Pro (Apple M5 Pro, Mac17,8, 6 Super + 12
@@ -182,7 +184,9 @@ Baro's own checks (2026-12-05). Re-check each on the Mac Studio.
 
 ## Release plan (friends, on GitHub)
 
-- Public on GitHub: rule 4 covers everything, git history included.
+- Public on GitHub: rule 4 covers everything, git history included. The repository
+  exists: https://github.com/Ava-AgentOne/Baro (public by the owner's choice, first push
+  2026-12-05). No licence yet: decide before inviting friends. Push only when he asks.
 - Updates the PenPilot way (shipped 2026-10-19, PenPilot's dev log has the details): a
   public releases repo with a `latest.json` feed; the app downloads only from that repo,
   checks the SHA-256, swaps the .app with a backup, strips quarantine and relaunches.
