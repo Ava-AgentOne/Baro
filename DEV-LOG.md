@@ -2,11 +2,10 @@
 
 Called Barometer until 2026-12-05 (see "Phase 4, part 2" below).
 
-**Status (2026-12-06):** Phase 5 done: **Baro 0.8.0 is released to everyone** on its GitHub page,
-https://github.com/Ava-AgentOne/Baro/releases/latest. The same day the release key was replaced,
-because the old one ended up in a chat log: 0.8.1 carries the new key (last entry), and releasing
-it to everyone waits for the owner's OK. Baro looks for new versions by itself and installs them
-when asked. It has all four side panels (CPU, RAM, SSD, GPU), temperatures, CPU speed, SSD health, both menu bar
+**Status (2026-12-06):** Phase 5 done: **Baro is released to everyone** on its GitHub page,
+https://github.com/Ava-AgentOne/Baro/releases/latest. First 0.8.0, then the same day 0.8.1, which
+replaced the release key because the old one ended up in a chat log (last entry). This Mac runs
+0.8.1. Baro looks for new versions by itself and installs them when asked. It has all four side panels (CPU, RAM, SSD, GPU), temperatures, CPU speed, SSD health, both menu bar
 icon styles, the Settings window with start at login, its own app icon (the dial on grey) and a
 blue icon beside each menu row; a full audit on 2026-12-05 fixed four bugs. Next, when the owner
 asks: the blocks under "Later" or the Mac Studio day. Each new version goes out the same way:
@@ -48,8 +47,8 @@ a test release first, then promoted.
       every commit in the public history carries only the GitHub noreply address. The release
       key and the test release followed, and the test release updated this Mac. Done
       2026-12-06: 0.8.0 released to everyone, without a paid Apple account (the owner's
-      choice). The same day the release key was replaced (0.8.1). Still open: which macOS
-      the friends' Macs run (Baro asks for 14 or newer).*
+      choice). The same day 0.8.1 replaced the release key, also released to everyone. Still
+      open: which macOS the friends' Macs run (Baro asks for 14 or newer).*
 - [ ] **Later, one new block each:** Network, Battery (laptops only), Fans, Power
       (watts), Neural Engine.
 - [ ] **Mac Studio day:** install it, check that its core groups and sensors appear by
@@ -978,8 +977,30 @@ later one, and its owner downloads Baro by hand once. 0.8.0 is one day old.
 0.8.1 and carries the new key. The app itself didn't change: it already checks only the key it
 carries.
 
+**Then, the same day:**
+
+- Commit `66dcd67` "Baro 0.8.1: a new release key", pushed.
+- `./release.sh test 0.8.1` noticed the new key by itself and signed 0.8.1 with the previous
+  one: https://github.com/Ava-AgentOne/Baro/releases/tag/v0.8.1 (a pre-release).
+  - GitHub's three files are the ones made here.
+  - The zip's signature checks out with the old key, which 0.8.0 carries, and not with the new
+    one.
+  - The app inside is 0.8.1 with the new key, and so is the one in the disk image.
+- What every copy reads still offers 0.8.0, so nobody else is offered 0.8.1 yet.
+- **The real update on this Mac:** the installed Baro (0.8.0, with the old key) read the test
+  release, installed 0.8.1 and opened again as a normal copy.
+  - It took about 2 seconds from the check to the swap.
+  - It now carries the new key and is exactly the app in GitHub's zip, with the same code hash.
+  - Its signature is intact, it has no quarantine mark, and no old copy was left behind.
+
+**Released to everyone:** on his "Yes, release it", `./release.sh promote 0.8.1`.
+
+- GitHub names v0.8.1 as its newest release, no longer a test.
+- What every copy reads now offers 0.8.1, byte for byte the file signed here (with the old key,
+  so copies of 0.8.0 take it). The disk image behind the README's link is the one built here.
+- The copy in Applications, 0.8.1, is offered nothing.
+
 **Next:**
 
-- Commit and push, publish 0.8.1 as a test release, and update this Mac from it.
+- On his OK, asked separately: `forget-previous-key` deletes the old key from the Keychain.
 - The owner backs up the new key with `backup-key`, into his password manager.
-- On his OK: `./release.sh promote 0.8.1`, then `forget-previous-key`.

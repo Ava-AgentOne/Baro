@@ -3,17 +3,18 @@
 **What this is:** a native macOS menu bar app. The menu bar icon shows live activity as
 bars (style B: a moving CPU graph; style D: one heat-coloured bar per core); a click opens a menu with one row per reading; hovering a row opens a side
 panel. Started 2026-12-04 as "Barometer"; renamed **Baro** on 2026-12-05 (the owner wanted a short
-name). **Status: Phase 5 done. v0.8.0 is released to everyone (promoted 2026-12-06, without a paid
-Apple account: his choice) and installed here: the updater (a line in the menu, the update window
-that opens by itself once per version: his choice A; Settings › Software update), on top of Phase 4
-(Settings, start at login, the name Baro, the app icon, row icons, the full audit's fixes). Public
-on GitHub since 2026-12-05: https://github.com/Ava-AgentOne/Baro (`main`, remote `origin`). The
-first release key (2026-12-05) ended up in a chat log on 2026-12-06, so it was replaced the same
-day on his OK: the new key is in this Mac's Keychain (the old one kept as "previous" until
-`forget-previous-key`), and 0.8.1 carries it, signed with the old key so 0.8.0 copies install it
-(DEV-LOG, last entry). Before the 0.8.0 promotion, its TEST release updated this Mac from GitHub
-into /Applications (about 2 s, same code hash as GitHub's zip). Next: the 0.8.1 test release,
-tried here, then promote and `forget-previous-key` on his OK; he backs up the new key himself.** Roadmap and history: `DEV-LOG.md`. Plain-language overview for the owner:
+name). **Status: Phase 5 done. v0.8.1 is released to everyone and installed here (0.8.0 and 0.8.1
+both promoted 2026-12-06, without a paid Apple account: his choice): the updater (a line in the
+menu, the update window that opens by itself once per version: his choice A; Settings › Software
+update), on top of Phase 4 (Settings, start at login, the name Baro, the app icon, row icons, the
+full audit's fixes). Public on GitHub since 2026-12-05: https://github.com/Ava-AgentOne/Baro
+(`main`, remote `origin`). The first release key (2026-12-05) ended up in a chat log on
+2026-12-06, so it was replaced the same day on his OK: the new key is in this Mac's Keychain (the
+old one kept as "previous" until `forget-previous-key`), and 0.8.1 carries it, signed with the old
+key so 0.8.0 copies install it (DEV-LOG, last entry). Before each promotion the TEST release
+updated this Mac from GitHub into /Applications (about 2 s, same code hash as GitHub's zip); 0.8.1
+moved it to the new key. Next: `forget-previous-key` on his OK (asked separately); he backs up
+the new key himself.** Roadmap and history: `DEV-LOG.md`. Plain-language overview for the owner:
 `README.md`.
 
 **Target Macs:** the current MacBook Pro (Apple M5 Pro, Mac17,8, 6 Super + 12
