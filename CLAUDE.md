@@ -84,6 +84,7 @@ Baro/
   Scripts/               release-tool.swift (release key and its replacement, signatures,
                          latest.json), test-update.sh, readme-pictures.swift (the README's pictures)
   docs/                  the README's pictures, light and dark (from --render: sample apps and history)
+  .gitattributes         Design/ counts as documentation (keeps the mockups out of GitHub's language bar)
   Resources/Info.plist   bundle id com.avaagentone.baro (PenPilot's naming), LSUIElement,
                          BaroUpdatePublicKey (the release key's public half, once made)
   Resources/AppIcon.icns the app icon, made from Design/app-icon/icon-A-dial.png
@@ -214,7 +215,9 @@ Baro's own checks (2026-12-05). Re-check each on the Mac Studio.
 
 - Public on GitHub: rule 4 covers everything, git history included. The repository
   exists: https://github.com/Ava-AgentOne/Baro (public by the owner's choice, first push
-  2026-12-05). MIT licence since 2026-12-05 (`LICENSE`). Push only when he asks.
+  2026-12-05). MIT licence since 2026-12-05 (`LICENSE`). Push only when he asks. Its About box:
+  the description and ten topics (macos, menu-bar, menubar-app, system-monitor, apple-silicon,
+  swift, appkit, cpu-monitor, gpu-monitor, temperature-monitor; set 2026-12-06).
 - Updates the PenPilot way (its `desktop/app/updater.cjs`), built in 0.8.0 (2026-12-05), with
   two changes. **Releases live on Baro's own GitHub page**, not in a second repository: PenPilot
   needed one while its code was private, and Baro's is public. **Each zip is also signed** with

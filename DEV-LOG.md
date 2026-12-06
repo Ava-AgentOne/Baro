@@ -1036,5 +1036,23 @@ install steps, questions and answers).
 - Nothing changes in the app itself, so it wasn't reinstalled: the installed copy stays the
   0.8.1 release.
 
-**Checked:** each picture was looked at here before it went into `docs/`. Nothing in them comes
-from this Mac's own apps.
+**Checked:**
+
+- Each picture was looked at here before it went into `docs/`. Nothing in them comes from this
+  Mac's own apps.
+- The page was tried first on a temporary branch on GitHub, in light and in dark, with the
+  Settings fold opened. That led to two fixes: the questions got lines of their own, and a code
+  comment was shortened so it isn't cut off.
+- Then it went to main (commit `a3fbd62`), and the temporary branch was deleted.
+
+## 2026-12-06 — The GitHub page's sidebar: topics and the language bar
+
+**Request:** "Yes, tidy it", for the sidebar of Baro's GitHub page.
+
+**Done:**
+
+- Ten topics in the page's About box, so a search on GitHub finds Baro: macos, menu-bar,
+  menubar-app, system-monitor, apple-silicon, swift, appkit, cpu-monitor, gpu-monitor and
+  temperature-monitor (`gh repo edit --add-topic`).
+- `.gitattributes` marks the Design folder as documentation, so the language bar counts only the
+  app and its scripts. Before, it showed Swift 87%, HTML 8% (the Phase 1 mockups) and Shell 5%.
