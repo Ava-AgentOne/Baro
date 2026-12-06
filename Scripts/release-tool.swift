@@ -4,12 +4,23 @@
 //   create-key       make the release key and keep it in this Mac's Keychain (an item called
 //                    "Baro release key"); prints its public half, which goes into
 //                    Resources/Info.plist as BaroUpdatePublicKey. Refuses if one exists.
-//   public-key       print the public half of the key in the Keychain
+//   public-key       print the public half of the key in the Keychain (--previous: of the
+//                    previous key, while there is one)
 //   backup-key       put the key on the clipboard, to paste into a password manager
 //   restore-key      store a key from the clipboard in this Mac's Keychain (a new Mac)
+//   rotate-key       replace the key with a new one: the old one stays in the Keychain as the
+//                    previous key ("Baro release key (previous)"), and the new one's public
+//                    half is printed for Resources/Info.plist. release.sh signs the next
+//                    version with the previous key, which the copies out there trust; that
+//                    version carries the new public half, so from then on Baro takes only the
+//                    new key.
+//   forget-previous-key
+//                    delete the previous key, once that version is out to everyone
 //   feed --version V --zip Z --url U --notes N --minimum-macos M --out O
-//                    sign the zip, check the signature against the app's public key, and
-//                    write latest.json (notes: a file whose "- " lines are what's new)
+//                    sign the zip, check the signature against the key the installed copies
+//                    trust (Info.plist's, or --public-key K), and write latest.json (notes: a
+//                    file whose "- " lines are what's new). --previous-key signs with the
+//                    previous key; it needs --public-key.
 //
 // The private key is never printed and never written to a file: it stays in the Keychain, and
 // is on the clipboard only during backup-key and restore-key. Tests use `--key-file <path>`
@@ -22,6 +33,7 @@ import Security
 
 let service = "Baro release key"
 let account = "release"
+let previousAccount = "previous"
 
 func fail(_ message: String) -> Never {
     FileHandle.standardError.write(Data("release-tool: \(message)\n".utf8))
@@ -43,11 +55,12 @@ func required(_ name: String) -> String {
 
 // MARK: The key
 
-func keychainKey() -> Curve25519.Signing.PrivateKey? {
+/// A key in the Keychain: the release key, or (`previousAccount`) the one before it.
+func keychainKey(_ which: String = account) -> Curve25519.Signing.PrivateKey? {
     let query: [String: Any] = [
         kSecClass as String: kSecClassGenericPassword,
         kSecAttrService as String: service,
-        kSecAttrAccount as String: account,
+        kSecAttrAccount as String: which,
         kSecReturnData as String: true,
         kSecMatchLimit as String: kSecMatchLimitOne,
     ]
@@ -58,17 +71,32 @@ func keychainKey() -> Curve25519.Signing.PrivateKey? {
     return privateKey(fromBase64: String(decoding: data, as: UTF8.self))
 }
 
-func storeInKeychain(_ key: Curve25519.Signing.PrivateKey) {
+func storeInKeychain(_ key: Curve25519.Signing.PrivateKey, as which: String = account) {
+    let isPrevious = which == previousAccount
     let item: [String: Any] = [
         kSecClass as String: kSecClassGenericPassword,
         kSecAttrService as String: service,
-        kSecAttrAccount as String: account,
-        kSecAttrLabel as String: service,
-        kSecAttrComment as String: "Signs Baro's updates (Scripts/release-tool.swift). Keep a copy in a password manager.",
+        kSecAttrAccount as String: which,
+        kSecAttrLabel as String: isPrevious ? "\(service) (previous)" : service,
+        kSecAttrComment as String: isPrevious
+            ? "The release key before the last rotate-key: it signs the one version that moves Baro to the new key. forget-previous-key deletes it."
+            : "Signs Baro's updates (Scripts/release-tool.swift). Keep a copy in a password manager.",
         kSecValueData as String: Data(key.rawRepresentation.base64EncodedString().utf8),
     ]
     let status = SecItemAdd(item as CFDictionary, nil)
     guard status == errSecSuccess else { fail("the Keychain didn't take the key (\(status))") }
+}
+
+/// Puts a new key in the place of the release key.
+func replaceInKeychain(_ key: Curve25519.Signing.PrivateKey) {
+    let query: [String: Any] = [
+        kSecClass as String: kSecClassGenericPassword,
+        kSecAttrService as String: service,
+        kSecAttrAccount as String: account,
+    ]
+    let change: [String: Any] = [kSecValueData as String: Data(key.rawRepresentation.base64EncodedString().utf8)]
+    let status = SecItemUpdate(query as CFDictionary, change as CFDictionary)
+    guard status == errSecSuccess else { fail("the Keychain didn't take the new key (\(status)); the release key is unchanged") }
 }
 
 func privateKey(fromBase64 text: String) -> Curve25519.Signing.PrivateKey {
@@ -79,11 +107,17 @@ func privateKey(fromBase64 text: String) -> Curve25519.Signing.PrivateKey {
     return key
 }
 
-/// The key to sign with: the Keychain's, or a test key file.
+/// The key to sign with: the Keychain's (its previous one with --previous-key), or a test key file.
 func signingKey() -> Curve25519.Signing.PrivateKey {
     if let path = option("--key-file") {
         guard let text = try? String(contentsOfFile: path, encoding: .utf8) else { fail("can't read \(path)") }
         return privateKey(fromBase64: text)
+    }
+    if arguments.contains("--previous-key") {
+        guard let key = keychainKey(previousAccount) else {
+            fail("there is no previous release key in this Mac's Keychain (rotate-key keeps one)")
+        }
+        return key
     }
     guard let key = keychainKey() else {
         fail("there is no release key in this Mac's Keychain (create-key, or restore-key on a new Mac)")
@@ -91,7 +125,8 @@ func signingKey() -> Curve25519.Signing.PrivateKey {
     return key
 }
 
-/// The public key Baro carries (Resources/Info.plist), or the one given with --public-key.
+/// The public key the installed copies trust: the one given with --public-key, or the one Baro
+/// carries (Resources/Info.plist).
 func appPublicKey() -> String? {
     if let given = option("--public-key") { return given }
     let info = NSDictionary(contentsOfFile: "Resources/Info.plist")
@@ -118,7 +153,12 @@ case "create-key":
     print(publicText(key))
 
 case "public-key":
-    print(publicText(signingKey()))
+    if arguments.contains("--previous") {
+        guard let key = keychainKey(previousAccount) else { fail("there is no previous release key in this Mac's Keychain") }
+        print(publicText(key))
+    } else {
+        print(publicText(signingKey()))
+    }
 
 case "backup-key":
     let key = signingKey()
@@ -140,6 +180,35 @@ case "restore-key":
     NSPasteboard.general.clearContents()
     print("Stored the release key in this Mac's Keychain (and cleared the clipboard).")
 
+case "rotate-key":
+    guard let old = keychainKey() else { fail("there is no release key in this Mac's Keychain to replace") }
+    if keychainKey(previousAccount) != nil {
+        fail("this Mac's Keychain still holds a previous release key: publish the version that moves to the newer key and run forget-previous-key first. Nothing changed.")
+    }
+    storeInKeychain(old, as: previousAccount)
+    guard keychainKey(previousAccount)?.rawRepresentation == old.rawRepresentation else {
+        fail("the old key didn't read back as the previous key; the release key is unchanged")
+    }
+    let new = Curve25519.Signing.PrivateKey()
+    replaceInKeychain(new)
+    guard keychainKey()?.rawRepresentation == new.rawRepresentation else {
+        fail("the new key didn't read back; the old one is kept as the previous key")
+    }
+    FileHandle.standardError.write(Data(("Made a new release key. The old one stays in the Keychain as the previous key until "
+        + "forget-previous-key.\nThe new public half, for Resources/Info.plist (BaroUpdatePublicKey):\n").utf8))
+    print(publicText(new))
+
+case "forget-previous-key":
+    guard keychainKey(previousAccount) != nil else { fail("there is no previous release key in this Mac's Keychain") }
+    let query: [String: Any] = [
+        kSecClass as String: kSecClassGenericPassword,
+        kSecAttrService as String: service,
+        kSecAttrAccount as String: previousAccount,
+    ]
+    let status = SecItemDelete(query as CFDictionary)
+    guard status == errSecSuccess else { fail("the Keychain didn't delete it (\(status))") }
+    print("Deleted the previous release key from this Mac's Keychain.")
+
 case "feed":
     let version = required("--version")
     let zipPath = required("--zip")
@@ -150,11 +219,14 @@ case "feed":
     guard let notesText = try? String(contentsOfFile: required("--notes"), encoding: .utf8) else { fail("can't read the notes") }
     let notes = notesText.split(separator: "\n").filter { $0.hasPrefix("- ") }.map { String($0.dropFirst(2)) }
     guard !notes.isEmpty else { fail("the notes have no \"- \" lines") }
+    if arguments.contains("--previous-key"), option("--public-key") == nil {
+        fail("--previous-key needs --public-key: the key the copies out there trust")
+    }
 
     let key = signingKey()
     guard let expected = appPublicKey() else { fail("Resources/Info.plist has no BaroUpdatePublicKey") }
     guard publicText(key) == expected else {
-        fail("the signing key doesn't match the app's BaroUpdatePublicKey: Baro would refuse this update")
+        fail("the signing key isn't the one the installed copies trust: Baro would refuse this update")
     }
     let signature = try key.signature(for: zip)
     guard key.publicKey.isValidSignature(signature, for: zip) else { fail("the new signature doesn't check out") }
@@ -178,5 +250,5 @@ case "feed":
     print("Wrote \(out): Baro \(version), \(zip.count) bytes, SHA-256 \(digest.prefix(12))…, signed")
 
 default:
-    fail("commands: create-key, public-key, backup-key, restore-key, feed (see the top of this file)")
+    fail("commands: create-key, public-key, backup-key, restore-key, rotate-key, forget-previous-key, feed (see the top of this file)")
 }

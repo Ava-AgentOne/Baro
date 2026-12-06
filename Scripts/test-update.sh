@@ -44,15 +44,18 @@ make_copy() {
   codesign --force --sign - "$dest" 2>/dev/null
 }
 
-# A release of version 0.8.1 in a folder: folder, version the feed claims, key file, its public
-# key, and optionally another download address.
+# A release in a folder: folder, version the feed claims, key file, its public key, and
+# optionally another download address. The app inside is 0.8.1 and carries $PUB, unless
+# INNER_VERSION or INNER_KEY say otherwise.
 make_feed() {
   local folder="$1" version="$2" keyfile="$3" pub="$4" url="${5:-}"
+  local inner_version="${INNER_VERSION:-0.8.1}" inner_key="${INNER_KEY-$PUB}"
+  local zip="Baro-$inner_version.zip"
   mkdir -p "$folder"
-  make_copy "$WORK/new/Baro.app" 0.8.1 "$PUB"
-  ditto -c -k --sequesterRsrc --keepParent "$WORK/new/Baro.app" "$folder/Baro-0.8.1.zip"
+  make_copy "$WORK/new/Baro.app" "$inner_version" "$inner_key"
+  ditto -c -k --sequesterRsrc --keepParent "$WORK/new/Baro.app" "$folder/$zip"
   printf -- "- A test line.\n" > "$WORK/notes.txt"
-  tool feed --version "$version" --zip "$folder/Baro-0.8.1.zip" --url "${url:-file://$folder/Baro-0.8.1.zip}" \
+  tool feed --version "$version" --zip "$folder/$zip" --url "${url:-file://$folder/$zip}" \
     --notes "$WORK/notes.txt" --minimum-macos 14.0 --out "$folder/latest.json" \
     --key-file "$keyfile" --public-key "$pub" >/dev/null
 }
@@ -71,6 +74,16 @@ run_copy() {
 }
 
 version_of() { plutil -extract CFBundleShortVersionString raw "$APP/Contents/Info.plist" 2>/dev/null; }
+key_of() { plutil -extract BaroUpdatePublicKey raw "$APP/Contents/Info.plist" 2>/dev/null; }
+
+# Waits until the copy is the given version and has opened again.
+reopened_as() {
+  for _ in $(seq 1 150); do
+    [[ "$(version_of)" == "$1" ]] && pgrep -f "$APP/Contents/MacOS/Baro" >/dev/null && return 0
+    sleep 0.1
+  done
+  return 1
+}
 
 # Starts a 0.8.0 copy (with the right key unless a 4th argument says otherwise) on a feed that
 # must be refused with the given words.
@@ -151,6 +164,38 @@ for expected in "windows 1, in front no" "windows 0, in front no"; do
   else name="it doesn't open again for the same version"; fi
   [[ "$state" == "$expected" ]] && ok "$name" || bad "$name: $state"
 done
+
+echo "5. A new release key: a copy moves to it, then takes only the new key"
+NEW="$WORK/new.key"
+NEW_PUB=$(tool create-key --key-file "$NEW")
+make_copy "$APP" 0.8.0 "$PUB"
+# 0.8.1 carries the new key and is signed with the old one, which the copy trusts.
+INNER_KEY="$NEW_PUB" make_feed "$WORK/rotate" 0.8.1 "$KEY" "$PUB"
+run_copy "$WORK/rotate"
+if reopened_as 0.8.1 && [[ "$(key_of)" == "$NEW_PUB" ]]; then
+  ok "an update signed with the old key moved the copy to the new key"
+else
+  bad "the copy is $(version_of), key $(key_of): $(tr '\n' ' ' <"$WORK/run.log")"
+fi
+sleep 1
+pkill -f "$APP/Contents/MacOS/Baro"
+sleep 1
+INNER_VERSION=0.8.2 INNER_KEY="$NEW_PUB" make_feed "$WORK/old-after" 0.8.2 "$KEY" "$PUB"
+run_copy "$WORK/old-after"
+if [[ "$(version_of)" == 0.8.1 ]] && grep -q "isn't signed with Baro's release key" "$WORK/run.log"; then
+  ok "after the move, an update signed with the old key is refused"
+else
+  bad "old key after the move: the copy is $(version_of): $(tr '\n' ' ' <"$WORK/run.log")"
+fi
+INNER_VERSION=0.8.2 INNER_KEY="$NEW_PUB" make_feed "$WORK/new-after" 0.8.2 "$NEW" "$NEW_PUB"
+run_copy "$WORK/new-after"
+if reopened_as 0.8.2; then
+  ok "an update signed with the new key installs"
+else
+  bad "new key after the move: the copy is $(version_of): $(tr '\n' ' ' <"$WORK/run.log")"
+fi
+sleep 1
+pkill -f "$APP/Contents/MacOS/Baro"
 
 echo
 echo "$passed passed, $failed failed"

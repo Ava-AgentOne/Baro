@@ -10,6 +10,10 @@
 # Before "test": Resources/Info.plist has the version and BaroUpdatePublicKey, CHANGELOG.md has
 # a "## 0.8.0" section whose "- " lines are what's new, everything is committed and pushed, and
 # the release key is in this Mac's Keychain (swift Scripts/release-tool.swift create-key, once).
+#
+# A new release key (swift Scripts/release-tool.swift rotate-key, its public half put into
+# Info.plist): "test" sees that the newest release trusts the previous key and signs this one
+# version with it. Copies install it as usual and take only the new key from then on.
 set -euo pipefail
 cd "$(dirname "$0")"
 
@@ -17,7 +21,7 @@ REPO="Ava-AgentOne/Baro"
 COMMAND="${1:-}"
 VERSION="${2:-}"
 if [[ -z "$COMMAND" || -z "$VERSION" ]]; then
-  sed -n '2,13p' "$0"
+  awk 'NR == 1 { next } /^#/ { print; next } { exit }' "$0"
   exit 1
 fi
 TAG="v$VERSION"
@@ -64,17 +68,37 @@ case "$COMMAND" in
   test)
     have=$(/usr/libexec/PlistBuddy -c "Print :CFBundleShortVersionString" Resources/Info.plist)
     [[ "$have" == "$VERSION" ]] || fail "Resources/Info.plist says $have, not $VERSION"
-    /usr/libexec/PlistBuddy -c "Print :BaroUpdatePublicKey" Resources/Info.plist >/dev/null 2>&1 \
+    key=$(/usr/libexec/PlistBuddy -c "Print :BaroUpdatePublicKey" Resources/Info.plist 2>/dev/null) \
       || fail "Resources/Info.plist has no BaroUpdatePublicKey (swift Scripts/release-tool.swift create-key)"
+    [[ "$key" == "$(swift Scripts/release-tool.swift public-key)" ]] \
+      || fail "Resources/Info.plist's BaroUpdatePublicKey isn't the release key in this Mac's Keychain"
     [[ -n "$(notes)" ]] || fail "CHANGELOG.md has no \"## $VERSION\" section with \"- \" lines"
     [[ -z "$(git status --porcelain)" ]] || fail "commit everything first"
-    git fetch -q origin
+    git fetch -q --tags origin
     [[ "$(git rev-parse HEAD)" == "$(git rev-parse origin/main)" ]] || fail "push main first"
     if gh release view "$TAG" --repo "$REPO" >/dev/null 2>&1; then fail "$TAG is on GitHub already"; fi
+
+    # The key the copies out there trust: the one inside the newest release. After rotate-key
+    # it is the previous key, and this version is signed with that one.
+    sign=()
+    newest=$(gh release list --repo "$REPO" --exclude-drafts --exclude-pre-releases --json tagName,isLatest \
+      --jq '.[] | select(.isLatest) | .tagName')
+    if [[ -n "$newest" ]]; then
+      trusted=$(git show "$newest:Resources/Info.plist" | plutil -extract BaroUpdatePublicKey raw -) \
+        || fail "can't read which release key $newest carries"
+      if [[ "$trusted" != "$key" ]]; then
+        [[ "$(swift Scripts/release-tool.swift public-key --previous 2>/dev/null)" == "$trusted" ]] \
+          || fail "$newest trusts another release key, and it isn't this Mac's previous key"
+        echo "A new release key: $VERSION is signed with the previous one, which $newest trusts."
+        sign=(--previous-key --public-key "$trusted")
+      fi
+    fi
 
     ./build.sh >/dev/null
     built=$(/usr/libexec/PlistBuddy -c "Print :CFBundleShortVersionString" build/Baro.app/Contents/Info.plist)
     [[ "$built" == "$VERSION" ]] || fail "the build says $built"
+    [[ "$(/usr/libexec/PlistBuddy -c "Print :BaroUpdatePublicKey" build/Baro.app/Contents/Info.plist)" == "$key" ]] \
+      || fail "the build doesn't carry the release key"
 
     rm -rf "$OUT"
     mkdir -p "$OUT"
@@ -91,7 +115,7 @@ case "$COMMAND" in
     swift Scripts/release-tool.swift feed --version "$VERSION" --zip "$OUT/$ZIP" \
       --url "https://github.com/$REPO/releases/download/$TAG/$ZIP" --notes "$OUT/notes.txt" \
       --minimum-macos "$(/usr/libexec/PlistBuddy -c "Print :LSMinimumSystemVersion" Resources/Info.plist)" \
-      --out "$OUT/latest.json"
+      --out "$OUT/latest.json" ${sign[@]+"${sign[@]}"}
     page test > "$OUT/page.md"
 
     gh release create "$TAG" --repo "$REPO" --target "$(git rev-parse HEAD)" --title "Baro $VERSION" \
@@ -110,6 +134,11 @@ case "$COMMAND" in
     gh release edit "$TAG" --repo "$REPO" --prerelease=false --latest --notes-file "$OUT/page.md"
     echo "Promoted $TAG. What every Baro now reads:"
     build/Baro.app/Contents/MacOS/Baro --check-update --test-pretend-version 0.0.1
+    if swift Scripts/release-tool.swift public-key --previous >/dev/null 2>&1; then
+      echo
+      echo "This Mac's Keychain still holds the previous release key. Once the copies out there"
+      echo "have moved to $VERSION: swift Scripts/release-tool.swift forget-previous-key"
+    fi
     ;;
 
   notes)

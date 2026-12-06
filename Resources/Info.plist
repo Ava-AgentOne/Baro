@@ -3,7 +3,7 @@
 <plist version="1.0">
 <dict>
 	<key>BaroUpdatePublicKey</key>
-	<string>nxVUWgG2i3nSeRpSmSaMYtvemtjKBeWHNR4XDRVI2j8=</string>
+	<string>PmRTXrCmo5TdbsOkXvFS1QTDzWQnqohDfBx/8lywPC8=</string>
 	<key>CFBundleDevelopmentRegion</key>
 	<string>en</string>
 	<key>CFBundleDisplayName</key>
@@ -21,9 +21,9 @@
 	<key>CFBundlePackageType</key>
 	<string>APPL</string>
 	<key>CFBundleShortVersionString</key>
-	<string>0.8.0</string>
+	<string>0.8.1</string>
 	<key>CFBundleVersion</key>
-	<string>21</string>
+	<string>22</string>
 	<key>LSApplicationCategoryType</key>
 	<string>public.app-category.utilities</string>
 	<key>LSMinimumSystemVersion</key>

@@ -8,10 +8,12 @@ Apple account: his choice) and installed here: the updater (a line in the menu, 
 that opens by itself once per version: his choice A; Settings › Software update), on top of Phase 4
 (Settings, start at login, the name Baro, the app icon, row icons, the full audit's fixes). Public
 on GitHub since 2026-12-05: https://github.com/Ava-AgentOne/Baro (`main`, remote `origin`). The
-release key was made 2026-12-05 (this Mac's Keychain; public half in Info.plist). Before the
-promotion, the TEST release updated this Mac from GitHub into /Applications (about 2 s, same code
-hash as GitHub's zip). Next: whatever he asks for (DEV-LOG roadmap: the "Later" blocks, the Mac
-Studio day); every new version follows the release steps below.** Roadmap and history: `DEV-LOG.md`. Plain-language overview for the owner:
+first release key (2026-12-05) ended up in a chat log on 2026-12-06, so it was replaced the same
+day on his OK: the new key is in this Mac's Keychain (the old one kept as "previous" until
+`forget-previous-key`), and 0.8.1 carries it, signed with the old key so 0.8.0 copies install it
+(DEV-LOG, last entry). Before the 0.8.0 promotion, its TEST release updated this Mac from GitHub
+into /Applications (about 2 s, same code hash as GitHub's zip). Next: the 0.8.1 test release,
+tried here, then promote and `forget-previous-key` on his OK; he backs up the new key himself.** Roadmap and history: `DEV-LOG.md`. Plain-language overview for the owner:
 `README.md`.
 
 **Target Macs:** the current MacBook Pro (Apple M5 Pro, Mac17,8, 6 Super + 12
@@ -40,8 +42,9 @@ The same build must run on both without code changes.
    - `./build.sh --selftest` prints what the Mac reports plus three readings; compare
      them with `vm_stat`, `sysctl`, `df` and `ioreg` after touching a reader.
    - `Scripts/test-update.sh` (after `./build.sh`) tests the updater offline: throwaway copies
-     under the bundle id `com.avaagentone.baro.updatetest` and a throwaway key, 16 checks
-     (a good update, five refused ones, version order, the window opening by itself once).
+     under the bundle id `com.avaagentone.baro.updatetest` and throwaway keys, 19 checks
+     (a good update, five refused ones, version order, the window opening by itself once, and
+     a move to a new release key).
      Run it after touching `Update/` and before every release. In Claude's shell run it with
      `TMPDIR=<scratchpad>`: elsewhere the sandbox adds warnings to the copies' output.
    - Version: `CFBundleShortVersionString` / `CFBundleVersion` in `Resources/Info.plist`.
@@ -73,7 +76,8 @@ Baro/
   build.sh               build / --install / --selftest
   release.sh             test / promote / notes: publishes a version on Baro's GitHub page
   CHANGELOG.md           what's new per version; release.sh takes its "- " lines as the notes
-  Scripts/               release-tool.swift (release key, signatures, latest.json), test-update.sh
+  Scripts/               release-tool.swift (release key and its replacement, signatures,
+                         latest.json), test-update.sh
   Resources/Info.plist   bundle id com.avaagentone.baro (PenPilot's naming), LSUIElement,
                          BaroUpdatePublicKey (the release key's public half, once made)
   Resources/AppIcon.icns the app icon, made from Design/app-icon/icon-A-dial.png
@@ -216,13 +220,21 @@ Baro's own checks (2026-12-05). Re-check each on the Mac Studio.
   - A script started with `posix_spawn` + `POSIX_SPAWN_SETSID` (so it outlives Baro) swaps the
     .app with a backup, strips quarantine and reopens it. No paid signature needed.
 - **The release key:** the private half lives only in this Mac's Keychain (item "Baro release
-  key", account "release"; made 2026-12-05 with `swift Scripts/release-tool.swift create-key`). The
-  public half is `BaroUpdatePublicKey` in `Resources/Info.plist`; without it a build installs
-  nothing.
+  key", account "release"; the first made 2026-12-05 with `create-key`, replaced 2026-12-06 with
+  `rotate-key`). The public half is `BaroUpdatePublicKey` in `Resources/Info.plist`; without it a
+  build installs nothing.
   - Never print, log or commit the private half.
   - Backup: `backup-key`, which **he runs himself**, puts it on the clipboard for his password
-    manager. `restore-key` brings it to another Mac (the Mac Studio).
+    manager. `restore-key` brings it to another Mac (the Mac Studio). On 2026-12-06 the paste
+    landed in the chat as well, which is why the key was replaced; the new key needs its own
+    backup.
   - If it were lost, friends would download the next version by hand once.
+  - **Replacing it:** `rotate-key` keeps the old key as "Baro release key (previous)" (account
+    "previous") and prints the new public half; put it in Info.plist with a new version.
+    `release.sh test` reads the key the newest release carries (`git show
+    <tag>:Resources/Info.plist`) and, when it differs, signs that one version with the previous
+    key (`feed --previous-key`). After the promotion, `forget-previous-key` (ask him first). A
+    copy that skips that version can't update by itself and needs one download by hand.
 - **Release steps:**
   1. Add a `## <version>` section to `CHANGELOG.md` and set the version in Info.plist.
   2. Run `./build.sh` and `Scripts/test-update.sh`.

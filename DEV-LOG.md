@@ -3,9 +3,10 @@
 Called Barometer until 2026-12-05 (see "Phase 4, part 2" below).
 
 **Status (2026-12-06):** Phase 5 done: **Baro 0.8.0 is released to everyone** on its GitHub page,
-https://github.com/Ava-AgentOne/Baro/releases/latest (last entry), and it is the version in
-Applications on this Mac. It looks for new versions by itself and installs them when asked. It
-has all four side panels (CPU, RAM, SSD, GPU), temperatures, CPU speed, SSD health, both menu bar
+https://github.com/Ava-AgentOne/Baro/releases/latest. The same day the release key was replaced,
+because the old one ended up in a chat log: 0.8.1 carries the new key (last entry), and releasing
+it to everyone waits for the owner's OK. Baro looks for new versions by itself and installs them
+when asked. It has all four side panels (CPU, RAM, SSD, GPU), temperatures, CPU speed, SSD health, both menu bar
 icon styles, the Settings window with start at login, its own app icon (the dial on grey) and a
 blue icon beside each menu row; a full audit on 2026-12-05 fixed four bugs. Next, when the owner
 asks: the blocks under "Later" or the Mac Studio day. Each new version goes out the same way:
@@ -47,7 +48,8 @@ a test release first, then promoted.
       every commit in the public history carries only the GitHub noreply address. The release
       key and the test release followed, and the test release updated this Mac. Done
       2026-12-06: 0.8.0 released to everyone, without a paid Apple account (the owner's
-      choice). Still open: which macOS the friends' Macs run (Baro asks for 14 or newer).*
+      choice). The same day the release key was replaced (0.8.1). Still open: which macOS
+      the friends' Macs run (Baro asks for 14 or newer).*
 - [ ] **Later, one new block each:** Network, Battery (laptops only), Fans, Power
       (watts), Neural Engine.
 - [ ] **Mac Studio day:** install it, check that its core groups and sensors appear by
@@ -929,5 +931,55 @@ release page and the README say how.
 - Which Macs the friends have: Baro needs Apple Silicon and macOS 14 or newer.
 - Whether "Open Baro at login" stays on after an update. It is off on this Mac, so it wasn't
   tested.
-- A copy of the release key in the owner's password manager: he runs
-  `swift Scripts/release-tool.swift backup-key` in the Baro folder himself.
+
+**Later that day:** the owner ran `swift Scripts/release-tool.swift backup-key` himself, which put
+the release key on the clipboard for his password manager.
+
+## 2026-12-06 — A new release key (0.8.1)
+
+**Why:** while the release key was being backed up, it ended up in the chat as well, so it now
+sits in that chat's logs (on this Mac, and in the conversation sent to Anthropic). The hub's
+copies of the chat stay out of the repository (checked with `git check-ignore`). On its own the
+key can't reach anyone: Baro takes updates only from its own GitHub releases page. But it is
+meant as a second lock behind the GitHub account, so the owner chose to replace it: "Yes,
+replace it".
+
+**How a key is replaced** (the same for any later change):
+
+1. `swift Scripts/release-tool.swift rotate-key` keeps the old key in the Keychain as "Baro
+   release key (previous)", makes a new one and prints its public half.
+2. The new public half goes into `Resources/Info.plist`, with a new version.
+3. `./release.sh test` sees that the newest release (0.8.0) carries the old key, and signs this
+   one version with it. Copies of 0.8.0 install it like any update, and from then on they take
+   only the new key.
+4. After the promotion, `swift Scripts/release-tool.swift forget-previous-key` deletes the old
+   key from the Keychain.
+
+A copy that skips that version (still 0.8.0 when a later version is the newest) refuses the
+later one, and its owner downloads Baro by hand once. 0.8.0 is one day old.
+
+**Done:**
+
+- `release-tool.swift`: `rotate-key`, `forget-previous-key`, `public-key --previous`, and
+  `feed --previous-key`. The feed still checks the signature against the key the installed
+  copies trust.
+- `release.sh test` reads which key the newest release carries (from its tag in git) and signs
+  with the previous key when that differs. It also checks that Info.plist and the build carry
+  this Mac's release key. `promote` reminds about `forget-previous-key` while the old key is
+  still there.
+- The new key is made, and Info.plist carries its public half, with version 0.8.1 (build 22).
+  The old key is in the Keychain as the previous key.
+- CHANGELOG: "Updates are now signed with a new release key. Nothing else changes."
+- `Scripts/test-update.sh` has a fifth part: a copy that trusts the old key installs an update
+  signed with the old key that carries a new one. After that it refuses the old key and takes
+  the new one.
+
+**Checked:** all 19 update checks pass (the 16 from before and the three new ones). The build is
+0.8.1 and carries the new key. The app itself didn't change: it already checks only the key it
+carries.
+
+**Next:**
+
+- Commit and push, publish 0.8.1 as a test release, and update this Mac from it.
+- The owner backs up the new key with `backup-key`, into his password manager.
+- On his OK: `./release.sh promote 0.8.1`, then `forget-previous-key`.
