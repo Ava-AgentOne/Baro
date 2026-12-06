@@ -1,14 +1,15 @@
 # Baro — dev log
 
-Called Barometer until 2026-12-05 (see the last entry).
+Called Barometer until 2026-12-05 (see "Phase 4, part 2" below).
 
-**Status (2026-12-05):** Phase 4 done. Version 0.7.5 is in Applications under its new short
-name, **Baro**, with its own app icon (the dial on grey) and a blue icon beside each menu row. It has all four side panels
-(CPU, RAM, SSD, GPU), temperatures, CPU speed, SSD health, both menu bar icon styles and
-the Settings window with start at login; a full audit on 2026-12-05 fixed four bugs. The code is public at
-https://github.com/Ava-AgentOne/Baro. Phase 5 is under way: 0.8.0 (installed 2026-12-05) looks
-for new versions and installs them when asked. Next, on the owner's OK: the release key, then
-0.8.0 as a test release tried on this Mac, then the release for friends (last entry).
+**Status (2026-12-06):** Phase 5 done: **Baro 0.8.0 is released to everyone** on its GitHub page,
+https://github.com/Ava-AgentOne/Baro/releases/latest (last entry), and it is the version in
+Applications on this Mac. It looks for new versions by itself and installs them when asked. It
+has all four side panels (CPU, RAM, SSD, GPU), temperatures, CPU speed, SSD health, both menu bar
+icon styles, the Settings window with start at login, its own app icon (the dial on grey) and a
+blue icon beside each menu row; a full audit on 2026-12-05 fixed four bugs. Next, when the owner
+asks: the blocks under "Later" or the Mac Studio day. Each new version goes out the same way:
+a test release first, then promoted.
 
 ## Roadmap
 
@@ -37,14 +38,16 @@ for new versions and installs them when asked. Next, on the owner's OK: the rele
       colour or plain (black/white), appearance (automatic, light or dark), refresh
       speed. Start at login, app icon, About. *Done 2026-12-05: Settings and start at
       login (v0.6.0), then the short name Baro and the app icon (v0.7.0).*
-- [ ] **Phase 5 — Release on GitHub for friends.** A public download page; the app
+- [x] **Phase 5 — Release on GitHub for friends.** A public download page; the app
       checks for updates and installs them after a pop-up, the same way PenPilot does.
       Test release first, then the real one. Before it: decide on a paid Apple account
       (see 2026-12-04 below), check which Macs and macOS versions the friends have, pick
       a licence, scrub the history of personal details. *Started 2026-12-05: plan and
-      pictures, then the updater, built and tested in 0.8.0 (the last two entries). The
-      licence (MIT) is done, and every commit in the public history carries only the
-      GitHub noreply address. Still to do: the release key, the test release, the release.*
+      pictures, then the updater, built and tested in 0.8.0. The licence (MIT) is done, and
+      every commit in the public history carries only the GitHub noreply address. The release
+      key and the test release followed, and the test release updated this Mac. Done
+      2026-12-06: 0.8.0 released to everyone, without a paid Apple account (the owner's
+      choice). Still open: which macOS the friends' Macs run (Baro asks for 14 or newer).*
 - [ ] **Later, one new block each:** Network, Battery (laptops only), Fans, Power
       (watts), Neural Engine.
 - [ ] **Mac Studio day:** install it, check that its core groups and sensors appear by
@@ -853,3 +856,78 @@ version. The pictures were approved with that answer.
 - To watch on that test: that the swap works inside Applications as it did in the test folder,
   and that "Open Baro at login" stays on after an update.
 - The paid Apple account (yes or no), and the friends' macOS versions.
+
+## 2026-12-05 — The release key, the commit and the test release (0.8.0)
+
+**Request:** "Yes, go ahead": to the release key, the commit and push, 0.8.0 as a test release,
+and the test on this Mac.
+
+**Done:**
+
+- **The release key** is in this Mac's Keychain, as "Baro release key". Its public half is in
+  `Resources/Info.plist`, and reading it back worked without any prompt. **Backup: the owner
+  runs `swift Scripts/release-tool.swift backup-key` himself** in the Baro folder, and pastes it
+  into his password manager.
+- **Commit `5868de6`** "Baro 0.8.0: updates (Phase 5)", pushed. The identity is the noreply
+  address, and the scan for personal details came back clean.
+- **Test release:** https://github.com/Ava-AgentOne/Baro/releases/tag/v0.8.0, marked as a
+  pre-release. It holds `Baro-0.8.0.dmg` (592 KB), `Baro-0.8.0.zip` (545 KB) and `latest.json`.
+
+**Checked:**
+
+- GitHub's `latest.json` is the local one, and the zip's SHA-256 matches.
+- What friends' copies of Baro read, the newest non-test release, still answers "No version of
+  Baro has been published yet". Nobody is offered the test release.
+- The disk image holds Baro next to a shortcut to Applications. The app inside is intact,
+  version 0.8.0, and carries the key.
+- **The real update on this Mac:**
+  - The installed Baro was started as if it were 0.0.1 and told to install without asking. It
+    read the test release's feed, downloaded 0.8.0 from GitHub, checked it, replaced itself in
+    Applications and opened again as a normal copy.
+  - That took about 2 seconds. The log: checked 19:38:01.08, installing 19:38:01.47, then
+    "swapped in the new copy" at 19:38:02.70.
+  - The installed app is now exactly the one in GitHub's zip, with the same code hash. Its
+    signature is intact, it has no quarantine mark, and no old copy was left behind.
+  - macOS didn't stop the swap inside Applications.
+- "Open Baro at login" is off on this Mac, so whether it stays on after an update wasn't
+  tested.
+
+**Next, on his OK:**
+
+- **Apple's paid account:** decide yes or no. Without it, each friend clicks Open Anyway once.
+- **Release to everyone:** `./release.sh promote 0.8.0`.
+- **These notes:** they are in the folder, and get committed with that step.
+
+## 2026-12-06 — 0.8.0 released to everyone (Phase 5 done)
+
+**Request:** "Yes, release it", to the question "Release 0.8.0 to everyone, without Apple's paid
+account?"
+
+**Decided:** no paid Apple account for now. The first time a friend opens Baro, macOS says it
+can't check it, and they click Open Anyway in System Settings › Privacy & Security, once. The
+release page and the README say how.
+
+**Done:**
+
+- `./release.sh promote 0.8.0`: yesterday's test release is now the newest release, and the line
+  saying nobody is offered it is gone from its page:
+  https://github.com/Ava-AgentOne/Baro/releases/tag/v0.8.0. Its files didn't change.
+- Yesterday's notes and these are committed and pushed.
+
+**Checked:**
+
+- GitHub names v0.8.0 as its newest release, no longer a test.
+- The file every copy of Baro reads, `releases/latest/download/latest.json`, now offers 0.8.0, and
+  it is byte for byte the one signed here. Asked as if it were 0.0.1, Baro is offered 0.8.0 with
+  the right size, check code and download address. The copy in Applications, which is 0.8.0, is
+  offered nothing.
+- The disk image a new friend gets through the README's Releases link downloads, and it is byte
+  for byte the one built here.
+
+**Still open:**
+
+- Which Macs the friends have: Baro needs Apple Silicon and macOS 14 or newer.
+- Whether "Open Baro at login" stays on after an update. It is off on this Mac, so it wasn't
+  tested.
+- A copy of the release key in the owner's password manager: he runs
+  `swift Scripts/release-tool.swift backup-key` in the Baro folder himself.

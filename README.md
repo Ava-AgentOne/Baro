@@ -64,10 +64,10 @@ After that Baro keeps itself up to date (see Updates below).
 
 ## Status
 
-**Phase 5 under way (2026-12-05), version 0.8.0:** Baro now looks for new versions and installs
-them when you say so (the line in the menu, the update window, and a Software update section in
-Settings). Tested on this Mac with throwaway copies. The first release for friends, 0.8.0, comes
-next: first as a test release tried on this Mac, then for everyone.
+**Phase 5 done (2026-12-06): Baro 0.8.0 is out** for anyone to download (see Get it above). It
+looks for new versions by itself and installs them when you say so (the line in the menu, the
+update window, and a Software update section in Settings). Before it went out, this Mac updated
+itself from the GitHub copy in about 2 seconds.
 
 **Before that, Phase 4 (2026-12-05):** all four side panels, temperatures, both icon styles, CPU
 speed, SSD health, the Settings window, start at login, the short name Baro, its own app icon

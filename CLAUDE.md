@@ -3,13 +3,15 @@
 **What this is:** a native macOS menu bar app. The menu bar icon shows live activity as
 bars (style B: a moving CPU graph; style D: one heat-coloured bar per core); a click opens a menu with one row per reading; hovering a row opens a side
 panel. Started 2026-12-04 as "Barometer"; renamed **Baro** on 2026-12-05 (the owner wanted a short
-name). **Status: Phase 5 under way. v0.8.0 installed 2026-12-05: the updater (a line in the menu,
-the update window that opens by itself once per version: his choice A; Settings › Software update),
-on top of Phase 4 (Settings, start at login, the name Baro, the app icon, row icons, the full audit's
-fixes). Public on GitHub since 2026-12-05: https://github.com/Ava-AgentOne/Baro (`main`, remote
-`origin`). The release key was made 2026-12-05 (this Mac's Keychain; public half in Info.plist).
-Next: `./release.sh test 0.8.0` and the real test here (approved), then `./release.sh promote
-0.8.0` on his OK (DEV-LOG).** Roadmap and history: `DEV-LOG.md`. Plain-language overview for the owner:
+name). **Status: Phase 5 done. v0.8.0 is released to everyone (promoted 2026-12-06, without a paid
+Apple account: his choice) and installed here: the updater (a line in the menu, the update window
+that opens by itself once per version: his choice A; Settings › Software update), on top of Phase 4
+(Settings, start at login, the name Baro, the app icon, row icons, the full audit's fixes). Public
+on GitHub since 2026-12-05: https://github.com/Ava-AgentOne/Baro (`main`, remote `origin`). The
+release key was made 2026-12-05 (this Mac's Keychain; public half in Info.plist). Before the
+promotion, the TEST release updated this Mac from GitHub into /Applications (about 2 s, same code
+hash as GitHub's zip). Next: whatever he asks for (DEV-LOG roadmap: the "Later" blocks, the Mac
+Studio day); every new version follows the release steps below.** Roadmap and history: `DEV-LOG.md`. Plain-language overview for the owner:
 `README.md`.
 
 **Target Macs:** the current MacBook Pro (Apple M5 Pro, Mac17,8, 6 Super + 12
@@ -232,12 +234,19 @@ Baro's own checks (2026-12-05). Re-check each on the Mac Studio.
 - Test switches, launch arguments only: `--test-update-feed <url>` (its files must sit next to
   it), `--test-pretend-version <v>`, `--test-install-now`, and `--check-update` (prints what the
   feed offers).
-- Without a paid Apple Developer ID, a friend's first launch needs System Settings ›
-  Privacy & Security › Open Anyway, once. A Developer ID removes that, but the
-  certificate carries the account holder's legal or company name, which clashes with
-  rule 4 unless it is a company account. The owner decides before release.
-- Apple Silicon only. Minimum macOS: 14 for now (`LSMinimumSystemVersion`); confirm from
-  the friends' Macs before release.
+- **Proven 2026-12-05 with v0.8.0:** the installed Baro (ad-hoc signed) updated itself from the
+  GitHub test release inside /Applications in about 2 s. macOS's app protection did not
+  interfere, and the result had the same code hash as GitHub's zip. Untested: whether "Open Baro
+  at login" survives an update (it was off).
+- **Released 2026-12-06:** `promote 0.8.0` made v0.8.0 GitHub's newest release. The feed every
+  copy reads then served exactly the `latest.json` signed here, and the disk image behind the
+  README's link was the one built here.
+- **No paid Apple Developer ID (his choice, 2026-12-06):** a friend's first launch needs System
+  Settings › Privacy & Security › Open Anyway, once. A Developer ID would remove that, but the
+  certificate carries the account holder's legal or company name, which clashes with rule 4
+  unless it is a company account.
+- Apple Silicon only. Minimum macOS: 14 for now (`LSMinimumSystemVersion`); the friends' Macs
+  are not confirmed yet (the release page and the README ask for macOS 14 or newer).
 - Unknown chips: never crash and never show a wrong number; hide what can't be read.
   Sensor-table additions ship through the updater.
 
