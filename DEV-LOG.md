@@ -1000,7 +1000,7 @@ carries.
   so copies of 0.8.0 take it). The disk image behind the README's link is the one built here.
 - The copy in Applications, 0.8.1, is offered nothing.
 
-**Next:**
+**The old key is gone:** on his "Yes, delete it", `forget-previous-key` deleted it from the
+Keychain. Only the new key is left there, and it matches Info.plist and the copy in Applications.
 
-- On his OK, asked separately: `forget-previous-key` deletes the old key from the Keychain.
-- The owner backs up the new key with `backup-key`, into his password manager.
+**Still open:** the owner backs up the new key with `backup-key`, into his password manager.
