@@ -1004,3 +1004,37 @@ carries.
 Keychain. Only the new key is left there, and it matches Info.plist and the copy in Applications.
 
 **Still open:** the owner backs up the new key with `backup-key`, into his password manager.
+
+## 2026-12-06 — A README for people who use Baro
+
+**Request:** tidy up the README on GitHub for people to see: the app icon, an explanation of the
+app instead of the phases, some screenshots, and a look at other repositories first.
+
+**Looked at:** PenPilot's README (icon and name centred, a download link, features with bold
+lead-ins) and two popular Mac menu bar apps, Stats and Ice (a big picture near the top, short
+install steps, questions and answers).
+
+**Done:**
+
+- `README.md` rewritten for people who use Baro, top to bottom:
+  - the app icon, the name, one line on what Baro is, the download and what's-new links, and
+    four small badges (version, macOS 14, Apple Silicon, licence);
+  - a picture of the menu open under Baro's icon, with the pointer on CPU and its panel;
+  - the features, a picture of the memory, SSD and GPU panels, and the two icon styles;
+  - install steps, Settings (the window behind a "See the Settings window" fold), updates,
+    questions, building it yourself, and the licence.
+  - No phases: they stay in this log.
+- Every picture comes in light and dark, and GitHub shows the one that matches the reader's
+  look.
+- `Scripts/readme-pictures.swift` puts the `--render` drawings on a made-up desktop (a menu bar
+  with Baro's icon, the menu, the panels with rounded corners and shadows, a pointer) and writes
+  them, with the app icon, to `docs/`.
+- `--render` also:
+  - fills the history graphs with made-up readings before the live ones, like its sample apps;
+  - draws the menu with the pointer on the CPU row, and the icons without a background;
+  - shows Safari's icon without the small arrow (`/Applications/Safari.app` is a link).
+- Nothing changes in the app itself, so it wasn't reinstalled: the installed copy stays the
+  0.8.1 release.
+
+**Checked:** each picture was looked at here before it went into `docs/`. Nothing in them comes
+from this Mac's own apps.

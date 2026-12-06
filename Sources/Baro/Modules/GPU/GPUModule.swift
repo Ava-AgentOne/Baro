@@ -80,3 +80,10 @@ final class GPUModule: TelemetryModule {
         GPUPanelView(module: self)
     }
 }
+
+extension GPUModule {
+    /// `--render` only: made-up use before the live readings (see CPUModule.showSampleHistory).
+    func showSampleHistory(_ use: [Double]) {
+        for value in use { history.append(value) }
+    }
+}

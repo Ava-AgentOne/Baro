@@ -13,6 +13,8 @@ final class MenuRowView: NSView {
     var summary: RowSummary {
         didSet { needsDisplay = true }
     }
+    /// `--render` only: draws the row as if the pointer were on it.
+    var showsHighlight = false
 
     init(title: String, icon: RowIcon?, summary: RowSummary) {
         self.title = title
@@ -30,7 +32,7 @@ final class MenuRowView: NSView {
 
     override func draw(_ dirtyRect: NSRect) {
         PanelDrawing.solidBackground(bounds, topRadius: 0, bottomRadius: 0)
-        let highlighted = enclosingMenuItem?.isHighlighted ?? false
+        let highlighted = showsHighlight || (enclosingMenuItem?.isHighlighted ?? false)
         if highlighted {
             NSColor.selectedContentBackgroundColor.setFill()
             NSBezierPath(roundedRect: bounds.insetBy(dx: 5, dy: 0), xRadius: 6, yRadius: 6).fill()

@@ -161,3 +161,14 @@ final class CPUModule: TelemetryModule {
         CPUPanelView(module: self)
     }
 }
+
+extension CPUModule {
+    /// `--render` only: made-up use before the live readings, so a picture of the panel shows a
+    /// graph (a fresh process has only a few seconds of its own). Like the sample apps.
+    func showSampleHistory(user: [Double], system: [Double]) {
+        for (user, system) in zip(user, system) {
+            userHistory.append(user)
+            systemHistory.append(system)
+        }
+    }
+}

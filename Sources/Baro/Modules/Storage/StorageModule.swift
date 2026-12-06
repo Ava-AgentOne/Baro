@@ -96,3 +96,14 @@ final class StorageModule: TelemetryModule {
         SSDPanelView(module: self)
     }
 }
+
+extension StorageModule {
+    /// `--render` only: made-up reading and writing before the live readings (see
+    /// CPUModule.showSampleHistory).
+    func showSampleHistory(read: [Double], write: [Double]) {
+        for (read, write) in zip(read, write) {
+            readHistory.append(read)
+            writeHistory.append(write)
+        }
+    }
+}

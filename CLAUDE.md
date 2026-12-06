@@ -14,8 +14,8 @@ old one deleted the same day with `forget-previous-key`, on his OK), and 0.8.1 c
 with the old key so 0.8.0 copies install it (DEV-LOG, last entry). Before each promotion the TEST
 release updated this Mac from GitHub into /Applications (about 2 s, same code hash as GitHub's
 zip); 0.8.1 moved it to the new key. Next: whatever he asks (DEV-LOG roadmap); he backs up the
-new key himself.** Roadmap and history: `DEV-LOG.md`. Plain-language overview for the owner:
-`README.md`.
+new key himself.** Roadmap and history: `DEV-LOG.md`. `README.md` is the public page for people who use Baro
+(plain language, no phases; its pictures come from `Scripts/readme-pictures.swift`, into `docs/`).
 
 **Target Macs:** the current MacBook Pro (Apple M5 Pro, Mac17,8, 6 Super + 12
 Performance cores, 20-core GPU, 48 GB, macOS 27.0.1) and a planned Mac Studio (M5 Max).
@@ -48,6 +48,10 @@ The same build must run on both without code changes.
      a move to a new release key).
      Run it after touching `Update/` and before every release. In Claude's shell run it with
      `TMPDIR=<scratchpad>`: elsewhere the sandbox adds warnings to the copies' output.
+   - README pictures (after `./build.sh`): `build/Baro.app/Contents/MacOS/Baro --render <folder>`,
+     then `swift Scripts/readme-pictures.swift <folder> docs`. They show sample apps and sample
+     history, never this Mac's apps; the Settings picture shows this Mac's own settings. Look at
+     each picture before committing it (rule 4).
    - Version: `CFBundleShortVersionString` / `CFBundleVersion` in `Resources/Info.plist`.
    - App icon: `swift Design/app-icon/draw_icons.swift <folder>` draws `icon-A.png`; copy it
      to `Design/app-icon/icon-A-dial.png`, make the ten sizes with `sips -s format png -z N N`
@@ -78,7 +82,8 @@ Baro/
   release.sh             test / promote / notes: publishes a version on Baro's GitHub page
   CHANGELOG.md           what's new per version; release.sh takes its "- " lines as the notes
   Scripts/               release-tool.swift (release key and its replacement, signatures,
-                         latest.json), test-update.sh
+                         latest.json), test-update.sh, readme-pictures.swift (the README's pictures)
+  docs/                  the README's pictures, light and dark (from --render: sample apps and history)
   Resources/Info.plist   bundle id com.avaagentone.baro (PenPilot's naming), LSUIElement,
                          BaroUpdatePublicKey (the release key's public half, once made)
   Resources/AppIcon.icns the app icon, made from Design/app-icon/icon-A-dial.png
@@ -324,5 +329,8 @@ Baro's own checks (2026-12-05). Re-check each on the Mac Studio.
   `updateWindowShown`, `updateAttempt` in com.avaagentone.baro.
 - `--selftest`, `--check-update` and `--render <folder>` command-line checks (render includes
   the Settings window, the menu with the update line and the update window; it shows sample apps,
-  not this Mac's: the pictures go into the published Design folder); `--dock` test switch.
+  not this Mac's: the pictures go into the published Design folder); `--dock` test switch. For the
+  README (2026-12-06) render also fills the history graphs with made-up readings before the live
+  ones (`showSampleHistory` in each module), draws the menu with the CPU row highlighted
+  (`MenuRowView.showsHighlight`) and the icons without a background (`*-clear.png`).
 - Not built yet: per-group temperatures.

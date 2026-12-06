@@ -1,91 +1,175 @@
-# Baro
+<p align="center">
+  <img src="docs/icon.png" width="128" height="128" alt="Baro's icon: a gauge and three small bars on a grey tile">
+</p>
 
-A small app that lives in the Mac's menu bar, at the top right of the screen. Its icon
-is a set of live bars that rise and fall with how hard the Mac is working. Click it and
-a short menu opens with four rows: CPU, RAM, SSD and GPU, each with its live number.
-Rest the mouse on a row and a panel opens beside it with the details: graphs, the
-busiest apps, temperatures and speeds, in the spirit of the iStat Menus panels.
+<h1 align="center">Baro</h1>
 
-(It was called Barometer until 5 December 2026; Baro is the short form.)
+<p align="center">
+  A small system monitor that lives in your Mac's menu bar.<br>
+  CPU, memory, SSD and GPU at a glance, with a detailed panel for each.
+</p>
 
-It is built to grow and to move with you:
+<p align="center">
+  <a href="https://github.com/Ava-AgentOne/Baro/releases/latest"><strong>Download the latest version</strong></a>
+  · <a href="CHANGELOG.md">What's new</a>
+</p>
 
-- Each row is a self-contained block. Network, battery, fans or power can be added later
-  as new blocks without touching the others.
-- Nothing about the Mac is typed in by hand. When it starts, the app asks the Mac what
-  it has (chip, core groups and their names, memory, disks, fans, battery), so the same
-  app fits this MacBook Pro today and a Mac Studio later.
+<p align="center">
+  <a href="https://github.com/Ava-AgentOne/Baro/releases/latest"><img src="https://img.shields.io/github/v/release/Ava-AgentOne/Baro?label=version&color=2f7de1" alt="Latest version"></a>
+  <img src="https://img.shields.io/badge/macOS-14_or_newer-2f7de1" alt="macOS 14 or newer">
+  <img src="https://img.shields.io/badge/Apple_Silicon-M1_or_newer-2f7de1" alt="Apple Silicon, M1 or newer">
+  <a href="LICENSE"><img src="https://img.shields.io/badge/licence-MIT-2f7de1" alt="MIT licence"></a>
+</p>
 
-## Get it
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/screenshot-dark.png">
+    <img src="docs/screenshot-light.png" width="640" alt="Baro's menu open under its graph in the menu bar, with the pointer on the CPU row and the CPU panel beside it">
+  </picture>
+</p>
 
-Baro needs a Mac with Apple Silicon (M1 or later) and macOS 14 or newer.
+Baro shows how hard your Mac is working, right in the menu bar. Its icon is a small live graph
+that rises and falls with the CPU. Click it to see the CPU, memory, SSD and GPU, each with its
+live number, then rest the pointer on any of them for the details.
+
+## Features
+
+- **Live in the menu bar.** A moving graph of CPU use, or one bar for each core. Blue when calm,
+  amber when busy (70% and up), red near the limit (90% and up).
+- **Everything in one click.** Your Mac's model and chip, then CPU, memory, SSD and GPU, each with
+  its number, a short line of details (temperature, speed, free space) and a bar.
+- **A panel for each.** Rest the pointer on a row and its panel opens beside the menu:
+  - **CPU:** use by apps and by the system, temperature, the last 2 minutes, every core by group
+    with its speed, the busiest apps, load and uptime.
+  - **Memory:** what the memory is used for, memory pressure over the last 10 minutes, the busiest
+    apps and swap.
+  - **SSD:** used and free space, temperature, the drive's own health report and how much has been
+    written to it, reading and writing over the last 2 minutes, and the apps using the disk.
+  - **GPU:** use and its 2-minute average, temperature, the last 2 minutes and memory in use.
+- **Made for Apple Silicon.** Baro asks your Mac what it has (chip, core groups and their names,
+  memory, sensors) instead of assuming a model, and leaves out anything it can't read.
+- **Light on your Mac.** About half a percent of one core while the menu is closed. App lists and
+  full sensor sweeps run only while a panel is open.
+- **Light or dark.** Follows your Mac, or pick one. The menu bar icon comes in colour or in plain
+  black and white, like Apple's own icons.
+- **Keeps itself up to date.** Baro tells you when a new version is ready and installs it when you
+  say so.
+- **Private.** Baro sends nothing about your Mac anywhere. To look for new versions it only
+  downloads a small file from this page, and you can switch that off.
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/panels-dark.png">
+    <img src="docs/panels-light.png" width="848" alt="The memory, SSD and GPU panels side by side">
+  </picture>
+  <br>
+  <sub>The memory, SSD and GPU panels. The CPU panel is in the picture at the top.</sub>
+</p>
+
+## The menu bar icon
+
+Pick a style in Settings.
+
+<table>
+  <tr>
+    <td align="center" width="50%">
+      <picture>
+        <source media="(prefers-color-scheme: dark)" srcset="docs/icon-graph-dark.png">
+        <img src="docs/icon-graph-light.png" width="165" alt="The moving graph icon, enlarged">
+      </picture>
+      <br><b>Moving graph</b><br>
+      Each bar is one reading of CPU use, the newest on the right.
+    </td>
+    <td align="center" width="50%">
+      <picture>
+        <source media="(prefers-color-scheme: dark)" srcset="docs/icon-cores-dark.png">
+        <img src="docs/icon-cores-light.png" width="189" alt="The core bars icon, enlarged">
+      </picture>
+      <br><b>Core bars</b><br>
+      One bar for each core, grouped by kind, each coloured by how busy that core is.
+    </td>
+  </tr>
+</table>
+
+## Install
+
+Baro needs a Mac with Apple Silicon (M1 or newer) and macOS 14 or newer.
 
 1. Download `Baro-<version>.dmg` from the
-   [Releases page](https://github.com/Ava-AgentOne/Baro/releases/latest) (from version 0.8.0).
+   [latest release](https://github.com/Ava-AgentOne/Baro/releases/latest).
 2. Open it and drag **Baro** onto **Applications**.
-3. Open Baro from Applications. The first time, macOS says it can't check Baro, because Baro
-   isn't signed through Apple's paid developer program: click **Done**, open **System
-   Settings › Privacy & Security**, scroll down and click **Open Anyway**. This happens once.
+3. Open Baro from Applications. The first time, macOS says it can't check Baro, because Baro isn't
+   signed through Apple's paid developer program. Click **Done**, open **System Settings ›
+   Privacy & Security**, scroll down and click **Open Anyway**. You only do this once.
 
-After that Baro keeps itself up to date (see Updates below).
+Baro has no window: look for its graph near the clock. To start it with your Mac, switch on
+**Open Baro at login** in Settings.
 
-## How to use it
+## Settings
 
-- **Open it:** double-click **Baro** (the grey dial icon) in your Applications
-  folder. No window opens; a small moving graph appears in the menu bar, left of your
-  other icons. Each bar is one reading of CPU use (one a second, unless you choose a
-  slower refresh in Settings), the newest on the right.
-- **Look closer:** click the graph. The menu shows your Mac's name and chip, then CPU,
-  RAM, SSD and GPU, each with its own small blue icon, live numbers, temperatures and bars.
-- **Side panels:** rest the mouse on any row and its panel opens beside the menu:
-  - CPU: usage, temperature, the last 2 minutes, every core by group with its speed,
-    busiest apps, load and uptime
-  - RAM: what the memory is used for, pressure over the last 10 minutes, busiest apps, swap
-  - SSD: used and free space, temperature, health and data written, read and write speed,
-    the apps using the disk
-  - GPU: usage, temperature, the last 2 minutes, memory
-- **Settings:** choose "Settings…" at the bottom of the menu (or open Baro again from
-  Applications). Pick the icon style (moving graph or core bars), colour or plain, how
-  often it refreshes, light or dark, whether Baro opens at login, and whether it checks
-  for new versions by itself.
-- **Colours:** blue is normal, amber means busy (70% and up), red means near the limit
-  (90% and up). For RAM the colour follows memory pressure, because a Mac fills spare
-  memory on purpose.
-- **Quit:** "Quit Baro" at the bottom of the menu.
-- **Start at login:** switch on "Open Baro at login" in Settings, and it starts by
-  itself after every restart.
-- **Updates:** a minute after it starts, and every few hours after that, Baro checks its
-  GitHub page for a new version. When there is one, a blue line appears at the top of its
-  menu, and a window shows what's new (by itself once for each version, without taking the
-  keyboard from what you're doing). **Install Now** downloads it, and Baro closes and opens
-  again as the new version within a few seconds. Settings › Software update can switch the
-  checks off or check now. Nothing about your Mac is sent: Baro only downloads a small file,
-  and it installs only versions signed with Baro's own release key.
+Choose **Settings…** at the bottom of Baro's menu, or open Baro again from Applications.
 
-## Status
+- **Style:** moving graph or core bars.
+- **Colour:** in colour, or plain like Apple's icons.
+- **Refresh:** how often the icon updates (every 1, 2 or 5 seconds). The open menu updates every
+  second.
+- **Appearance:** automatic, light or dark, for the menu and the panels.
+- **Open Baro at login.**
+- **Software update:** check for new versions automatically, or check now.
 
-**Phase 5 done (2026-12-06): Baro 0.8.0 is out** for anyone to download (see Get it above). It
-looks for new versions by itself and installs them when you say so (the line in the menu, the
-update window, and a Software update section in Settings). Before it went out, this Mac updated
-itself from the GitHub copy in about 2 seconds.
+<details>
+  <summary>See the Settings window</summary>
+  <p align="center">
+    <picture>
+      <source media="(prefers-color-scheme: dark)" srcset="docs/settings-dark.png">
+      <img src="docs/settings-light.png" width="380" alt="Baro's Settings window">
+    </picture>
+  </p>
+</details>
 
-**Before that, Phase 4 (2026-12-05):** all four side panels, temperatures, both icon styles, CPU
-speed, SSD health, the Settings window, start at login, the short name Baro, its own app icon
-and an icon beside each menu row. A full check of the app on 5 December fixed the light/dark
-setting in the menu and two reading mistakes (see the dev log), and the core bars show each
-core's own work in colour. Temperature dots turn orange only from 80°C. The code is on GitHub:
-https://github.com/Ava-AgentOne/Baro.
+## Updates
 
-Plan and history: [DEV-LOG.md](DEV-LOG.md).
+About a minute after it starts, and every few hours after that, Baro checks this page for a new
+version. When there is one, a blue line appears at the top of its menu, and a window shows what's
+new: once for each version, without taking the keyboard from what you're doing. **Install Now**
+downloads it, and Baro closes and opens again as the new version within a few seconds.
 
-## For developers
+Baro installs updates only from this page, and only ones signed with Baro's own release key. Keep
+Baro in Applications so it can replace itself.
 
-`./build.sh` builds Baro with Apple's Command Line Tools (no Xcode needed).
-`Scripts/test-update.sh` tests the updater on this Mac without the internet, and
-`./release.sh` publishes a release; the first lines of each say how to use it. What's new in
-each version is in [CHANGELOG.md](CHANGELOG.md).
+## Questions
+
+#### Why is the memory bar blue when the memory is nearly full?
+
+The colour follows memory pressure, not how full the memory is. macOS fills spare memory on
+purpose and frees it when apps need it.
+
+#### Baro's icon doesn't appear in the menu bar
+
+On macOS 26 and newer, check System Settings › Menu Bar and make sure Baro is allowed. On a
+crowded menu bar, macOS also hides icons that don't fit, for example behind the camera notch.
+
+#### Which Macs does it work on?
+
+Macs with Apple Silicon (M1 or newer) and macOS 14 or newer. So far it has been tested on a
+MacBook Pro with M5 Pro. Baro reads what each Mac has, so a reading it can't find is left out
+rather than guessed.
+
+#### How do I remove it?
+
+Choose **Quit Baro** in its menu, then move Baro from Applications to the Bin.
+
+## Building it yourself
+
+```bash
+./build.sh            # builds build/Baro.app (Command Line Tools, no Xcode needed)
+./build.sh --install  # also puts it in Applications and opens it
+```
+
+`Scripts/test-update.sh` tests the updater without the internet, `./release.sh` publishes a
+version, and `Scripts/readme-pictures.swift` draws the pictures on this page. The first lines of
+each say how to use it.
 
 ## Licence
 
 Baro is free to use, copy, change and share under the MIT licence: see [LICENSE](LICENSE).
-Whoever passes it on keeps the licence text with it; it comes without any guarantee.

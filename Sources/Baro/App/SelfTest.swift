@@ -98,7 +98,9 @@ enum SelfTest {
     /// Apple's own apps with made-up figures, shown in the `--render` pictures instead of this
     /// Mac's apps (`ProcessList.showSample`).
     private static let sampleApps: [AppUsage] = [
-        AppUsage(name: "Safari", bundlePath: "/Applications/Safari.app", memory: 3_400_000_000, cpu: 0.182,
+        // /Applications/Safari.app is a link, and a link's icon carries an arrow.
+        AppUsage(name: "Safari", bundlePath: URL(fileURLWithPath: "/Applications/Safari.app").resolvingSymlinksInPath().path,
+                 memory: 3_400_000_000, cpu: 0.182,
                  diskRead: 1_900_000, diskWrite: 520_000),
         AppUsage(name: "Photos", bundlePath: "/System/Applications/Photos.app", memory: 1_500_000_000, cpu: 0.094,
                  diskRead: 8_800_000, diskWrite: 3_100_000),
@@ -145,6 +147,9 @@ enum SelfTest {
         _ = NSApplication.shared
         let profile = HardwareProfile.read()
         let memory = MemoryModule(profile: profile)
+        // The history graphs start with made-up readings (like the sample apps), and the live
+        // readings follow, the way a panel looks after a while.
+        memory.showSampleHistory(samplePattern(39, base: 0.17, wobble: 0.006, bursts: [(0.35, 0.05, 0.12), (0.7, 0.03, 0.08)]))
         memory.sample(.menu)
         memory.processes.showSample(sampleApps)
         print("pressure history points: \(memory.pressureHistory.values.count)")
@@ -157,6 +162,15 @@ enum SelfTest {
         let cpu = CPUModule(profile: profile, temperatures: temperatures)
         let disk = StorageModule(temperatures: temperatures)
         let gpu = GPUModule(profile: profile, temperatures: temperatures)
+        cpu.showSampleHistory(
+            user: samplePattern(58, base: 0.07, wobble: 0.01, bursts: [(0.15, 0.26, 0.05), (0.5, 0.18, 0.035), (0.78, 0.42, 0.04)]),
+            system: samplePattern(58, base: 0.03, wobble: 0.005, bursts: [(0.15, 0.07, 0.05), (0.5, 0.05, 0.035), (0.78, 0.11, 0.04)]))
+        disk.showSampleHistory(
+            read: samplePattern(29, base: 400_000, wobble: 150_000,
+                                bursts: [(0.2, 160_000_000, 0.04), (0.55, 42_000_000, 0.05), (0.8, 95_000_000, 0.03)]),
+            write: samplePattern(29, base: 250_000, wobble: 100_000,
+                                 bursts: [(0.22, 38_000_000, 0.05), (0.6, 120_000_000, 0.04), (0.85, 20_000_000, 0.03)]))
+        gpu.showSampleHistory(samplePattern(29, base: 0.04, wobble: 0.01, bursts: [(0.3, 0.38, 0.08), (0.7, 0.22, 0.06)]))
         for _ in 0..<10 {
             Thread.sleep(forTimeInterval: 0.5)
             cpu.sample(.menu)   // speed: first call starts the window, a later one fills it
@@ -178,27 +192,15 @@ enum SelfTest {
         pieces += [MenuSeparatorView(),
                    MenuActionView(title: "Settings…", shortcut: "⌘,", roundBottom: false) {},
                    MenuActionView(title: "Quit Baro", shortcut: "⌘Q", roundBottom: true) {}]
-        let menuView = FlippedView(frame: NSRect(x: 0, y: 0, width: MenuRowView.size.width,
-                                                 height: pieces.reduce(0) { $0 + $1.frame.height }))
-        var top: CGFloat = 0
-        for piece in pieces {
-            piece.frame.origin = NSPoint(x: 0, y: top)
-            menuView.addSubview(piece)
-            top += piece.frame.height
-        }
-        renderPanel(menuView, name: "menu", folder: folder)
+        renderPanel(stacked(pieces), name: "menu", folder: folder)
 
         // The same menu while a new version waits (Phase 5): the line under the header.
-        let updatePieces = [pieces[0], UpdateBannerView(version: "0.8.1") {}] + pieces.dropFirst()
-        let updateMenu = FlippedView(frame: NSRect(x: 0, y: 0, width: MenuRowView.size.width,
-                                                   height: updatePieces.reduce(0) { $0 + $1.frame.height }))
-        top = 0
-        for piece in updatePieces {
-            piece.frame.origin = NSPoint(x: 0, y: top)
-            updateMenu.addSubview(piece)
-            top += piece.frame.height
-        }
-        renderPanel(updateMenu, name: "menu-update", folder: folder)
+        renderPanel(stacked([pieces[0], UpdateBannerView(version: "0.8.1") {}] + pieces.dropFirst()),
+                    name: "menu-update", folder: folder)
+
+        // The menu with the pointer on the CPU row, for the README's picture.
+        (pieces[2] as? MenuRowView)?.showsHighlight = true
+        renderPanel(stacked(pieces), name: "menu-cpu", folder: folder)
 
         // The update window at each stage, with a made-up newer version.
         let updater = Updater(arguments: [])
@@ -254,9 +256,39 @@ enum SelfTest {
                 view.imageScaling = .scaleNone
                 view.appearance = NSAppearance(named: appearance)
                 save(view, background: NSColor(hex: background), to: "\(folder)/\(name)-\(suffix).png", scale: 6)
+                // Without the menu bar behind it, to place on a picture (Scripts/readme-pictures.swift).
+                save(view, to: "\(folder)/\(name)-\(suffix)-clear.png", scale: 4) { _ in }
             }
         }
         print("Rendered into \(folder)")
+    }
+
+    /// Menu pieces stacked the way the menu shows them.
+    private static func stacked(_ pieces: [NSView]) -> NSView {
+        let menu = FlippedView(frame: NSRect(x: 0, y: 0, width: MenuRowView.size.width,
+                                             height: pieces.reduce(0) { $0 + $1.frame.height }))
+        var top: CGFloat = 0
+        for piece in pieces {
+            piece.frame.origin = NSPoint(x: 0, y: top)
+            menu.addSubview(piece)
+            top += piece.frame.height
+        }
+        return menu
+    }
+
+    /// Made-up readings for the history graphs in the `--render` pictures (a fresh process has
+    /// only a few seconds of its own): a gently wandering base with a few bursts.
+    private static func samplePattern(_ count: Int, base: Double, wobble: Double,
+                                      bursts: [(at: Double, height: Double, width: Double)]) -> [Double] {
+        (0..<count).map { index in
+            let x = Double(index) / Double(max(count - 1, 1))
+            var value = base + wobble * (sin(Double(index) * 1.3) + 0.6 * sin(Double(index) * 0.37 + 1))
+            for burst in bursts {
+                let distance = (x - burst.at) / burst.width
+                value += burst.height * exp(-distance * distance)
+            }
+            return max(0, value)
+        }
     }
 
     /// A panel in light and dark, on a plain menu colour and over a colourful wallpaper seen

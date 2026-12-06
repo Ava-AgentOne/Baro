@@ -65,3 +65,10 @@ final class MemoryModule: TelemetryModule {
         RAMPanelView(module: self)
     }
 }
+
+extension MemoryModule {
+    /// `--render` only: made-up pressure before the live reading (see CPUModule.showSampleHistory).
+    func showSampleHistory(_ pressure: [Double]) {
+        for value in pressure { pressureHistory.append(value) }
+    }
+}
