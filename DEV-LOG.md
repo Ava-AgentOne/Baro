@@ -4,9 +4,10 @@ Called Barometer until 2026-12-05 (see "Phase 4, part 2" below).
 
 **Status (2026-12-07):** Phase 5 done: **Baro is released to everyone** on its GitHub page,
 https://github.com/Ava-AgentOne/Baro/releases/latest. First 0.8.0, then the same day 0.8.1, which
-replaced the release key because the old one ended up in a chat log. **0.9.0, released
-2026-12-07, adds the Network reading** (a fifth row, its panel, and speeds in the menu bar) and
-readings on hover in every panel graph; this Mac runs it (last entries). Baro looks for new versions by itself and installs them when asked. It has all four side panels (CPU, RAM, SSD, GPU), temperatures, CPU speed, SSD health, both menu bar
+replaced the release key because the old one ended up in a chat log. **0.9.0** (2026-12-07) added
+the Network reading and readings on hover; **0.10.0, released the same day, adds Battery**, a
+5m/1h/12h/1d switch on the graphs with a day of saved readings, and memory used on the RAM graph.
+This Mac runs it (last entries). Baro looks for new versions by itself and installs them when asked. It has all four side panels (CPU, RAM, SSD, GPU), temperatures, CPU speed, SSD health, both menu bar
 icon styles, the Settings window with start at login, its own app icon (the dial on grey) and a
 blue icon beside each menu row; a full audit on 2026-12-05 fixed four bugs. Next, when the owner
 asks: the blocks under "Later" or the Mac Studio day. Each new version goes out the same way:
@@ -51,7 +52,7 @@ a test release first, then promoted.
       choice). The same day 0.8.1 replaced the release key, also released to everyone. Still
       open: which macOS the friends' Macs run (Baro asks for 14 or newer).*
 - [x] **Network** (2026-12-07, 0.9.0, released the same day).
-- [x] **Battery** (2026-12-07, built in 0.10.0, not released yet).
+- [x] **Battery** (2026-12-07, 0.10.0, released the same day).
 - [ ] **Later, one new block each:** Fans, Power (watts), Neural Engine.
 - [ ] **Mac Studio day:** install it, check that its core groups and sensors appear by
       themselves, add its sensor names to the table.
@@ -1359,3 +1360,16 @@ released (no test release yet; friends' copies are offered nothing).
 them.
 
 **Then:** committed and pushed, then `./release.sh test 0.10.0`.
+
+**Test release:**
+
+- `./release.sh test 0.10.0` published v0.10.0 as a pre-release; GitHub's newest is still 0.9.0.
+- This Mac's Baro, pretending to be 0.0.1, updated itself from it and reopened in about 7 s. The
+  app in /Applications was replaced at that moment and has the same code hash as the release's zip
+  (`9b856722…`; the copy installed before was built from the same code, so its hash was the same).
+- The zip's SHA-256 matches its `latest.json`. `Scripts/test-update.sh`: 19 passed.
+
+**Released to everyone** on his "Yes, release it": `./release.sh promote 0.10.0` made v0.10.0
+GitHub's newest release. The feed every copy reads serves exactly the `latest.json` signed here,
+the release holds the disk image, the zip and the feed, and this Mac's copy is offered nothing.
+Friends' copies offer 0.10.0 at their next check.

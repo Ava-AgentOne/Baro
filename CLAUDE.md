@@ -16,8 +16,8 @@ release updated this Mac from GitHub into /Applications (about 2 s, same code ha
 zip); 0.8.1 moved it to the new key. Next: whatever he asks (DEV-LOG roadmap); he backs up the
 new key himself. 0.9.0 (2026-12-07) adds the Network reading (pictures approved: speeds in the
 menu bar, his pick B) and readings on hover in every panel graph: RELEASED to everyone the same
-day (test release first, which updated this Mac; then promoted on his word). 0.10.0 (built
-2026-12-07, installed here, not committed or released): the Battery reading, a 5m/1h/12h/1d switch
+day (test release first, which updated this Mac; then promoted on his word). 0.10.0 (2026-12-07,
+RELEASED to everyone the same day after its test release updated this Mac): the Battery reading, a 5m/1h/12h/1d switch
 on every graph but the SSD's with a day of readings saved, and the RAM graph showing memory used.** Roadmap and history: `DEV-LOG.md`. `README.md` is the public page for people who use Baro
 (plain language, no phases; its pictures come from `Scripts/readme-pictures.swift`, into `docs/`).
 
