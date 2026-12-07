@@ -127,9 +127,10 @@ final class NetworkModule: TelemetryModule {
 extension NetworkModule {
     /// `--render` only: made-up readings in place of this Mac's (its address, its apps), since
     /// the pictures are published. Live reading stops for this copy of the module.
-    func showSample(down: [Double], up: [Double], connection: NetworkConnection, wifi: WiFiDetails?, apps: [AppUsage]) {
+    func showSample(down: [Double], up: [Double], connection: NetworkConnection, wifi: WiFiDetails?, apps: [AppUsage],
+                    endingAt end: Date = Date()) {
         showingSample = true
-        var time = Date().addingTimeInterval(-4 * Double(down.count))
+        var time = end.addingTimeInterval(-4 * Double(down.count))
         for (down, up) in zip(down, up) {
             downHistory.append(down, at: time)
             upHistory.append(up, at: time)

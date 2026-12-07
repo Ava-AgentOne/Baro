@@ -83,8 +83,8 @@ final class GPUModule: TelemetryModule {
 
 extension GPUModule {
     /// `--render` only: made-up use before the live readings (see CPUModule.showSampleHistory).
-    func showSampleHistory(_ use: [Double]) {
-        var time = Date().addingTimeInterval(-4 * Double(use.count))
+    func showSampleHistory(_ use: [Double], endingAt end: Date = Date()) {
+        var time = end.addingTimeInterval(-4 * Double(use.count))
         for value in use {
             history.append(value, at: time)
             time += 4

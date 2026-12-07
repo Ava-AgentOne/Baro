@@ -184,9 +184,13 @@ enum SelfTest {
         _ = NSApplication.shared
         let profile = HardwareProfile.read()
         let memory = MemoryModule(profile: profile)
+        // Made-up histories end at 9:41, the time on the README's made-up menu bar, so a reading
+        // shown under the pointer fits the clock.
+        let sampleEnd = Calendar.current.date(bySettingHour: 9, minute: 41, second: 0, of: Date()) ?? Date()
         // The history graphs start with made-up readings (like the sample apps), and the live
         // readings follow, the way a panel looks after a while.
-        memory.showSampleHistory(samplePattern(39, base: 0.17, wobble: 0.006, bursts: [(0.35, 0.05, 0.12), (0.7, 0.03, 0.08)]))
+        memory.showSampleHistory(samplePattern(39, base: 0.17, wobble: 0.006, bursts: [(0.35, 0.05, 0.12), (0.7, 0.03, 0.08)]),
+                                 endingAt: sampleEnd)
         memory.sample(.menu)
         memory.processes.showSample(sampleApps)
         print("pressure history points: \(memory.pressureHistory.values.count)")
@@ -201,13 +205,16 @@ enum SelfTest {
         let gpu = GPUModule(profile: profile, temperatures: temperatures)
         cpu.showSampleHistory(
             user: samplePattern(58, base: 0.07, wobble: 0.01, bursts: [(0.15, 0.26, 0.05), (0.5, 0.18, 0.035), (0.78, 0.42, 0.04)]),
-            system: samplePattern(58, base: 0.03, wobble: 0.005, bursts: [(0.15, 0.07, 0.05), (0.5, 0.05, 0.035), (0.78, 0.11, 0.04)]))
+            system: samplePattern(58, base: 0.03, wobble: 0.005, bursts: [(0.15, 0.07, 0.05), (0.5, 0.05, 0.035), (0.78, 0.11, 0.04)]),
+            endingAt: sampleEnd)
         disk.showSampleHistory(
             read: samplePattern(29, base: 400_000, wobble: 150_000,
                                 bursts: [(0.2, 160_000_000, 0.04), (0.55, 42_000_000, 0.05), (0.8, 95_000_000, 0.03)]),
             write: samplePattern(29, base: 250_000, wobble: 100_000,
-                                 bursts: [(0.22, 38_000_000, 0.05), (0.6, 120_000_000, 0.04), (0.85, 20_000_000, 0.03)]))
-        gpu.showSampleHistory(samplePattern(29, base: 0.04, wobble: 0.01, bursts: [(0.3, 0.38, 0.08), (0.7, 0.22, 0.06)]))
+                                 bursts: [(0.22, 38_000_000, 0.05), (0.6, 120_000_000, 0.04), (0.85, 20_000_000, 0.03)]),
+            endingAt: sampleEnd)
+        gpu.showSampleHistory(samplePattern(29, base: 0.04, wobble: 0.01, bursts: [(0.3, 0.38, 0.08), (0.7, 0.22, 0.06)]),
+                              endingAt: sampleEnd)
         for _ in 0..<10 {
             Thread.sleep(forTimeInterval: 0.5)
             cpu.sample(.menu)   // speed: first call starts the window, a later one fills it
@@ -231,7 +238,7 @@ enum SelfTest {
                                           linkBitsPerSecond: 1_201_000_000, vpn: true),
             wifi: WiFiDetails(standard: "Wi-Fi 6 (802.11ax)", band: "5 GHz", channel: 36, signal: -52, noise: -92,
                               transmitRate: 1201),
-            apps: sampleNetworkApps)
+            apps: sampleNetworkApps, endingAt: sampleEnd)
         renderPanel(NetworkPanelView(module: network), name: "network-panel", folder: folder)
 
         // Each panel again with the pointer resting on its graph (2026-12-07): the reading under it,
@@ -311,6 +318,9 @@ enum SelfTest {
             ("icon-cores-busy", IconRenderer.coreBars(busy, plain: false)),
             ("icon-network", IconRenderer.networkSpeeds(up: 85_000, down: 1_200_000, plain: false)),
             ("icon-network-plain", IconRenderer.networkSpeeds(up: 85_000, down: 1_200_000, plain: true)),
+            ("icon-graph-network", IconRenderer.side(by: IconRenderer.movingGraph(graph, plain: false),
+                                                      IconRenderer.networkSpeeds(up: 85_000, down: 1_200_000, plain: false),
+                                                      plain: false)),
         ]
         for (name, image) in icons {
             for (suffix, appearance, background) in [("light", NSAppearance.Name.aqua, 0xe9ebef as UInt32),

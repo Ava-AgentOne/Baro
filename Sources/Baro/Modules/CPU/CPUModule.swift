@@ -165,8 +165,8 @@ final class CPUModule: TelemetryModule {
 extension CPUModule {
     /// `--render` only: made-up use before the live readings, so a picture of the panel shows a
     /// graph (a fresh process has only a few seconds of its own). Like the sample apps.
-    func showSampleHistory(user: [Double], system: [Double]) {
-        var time = Date().addingTimeInterval(-2 * Double(user.count))
+    func showSampleHistory(user: [Double], system: [Double], endingAt end: Date = Date()) {
+        var time = end.addingTimeInterval(-2 * Double(user.count))
         for (user, system) in zip(user, system) {
             userHistory.append(user, at: time)
             systemHistory.append(system, at: time)

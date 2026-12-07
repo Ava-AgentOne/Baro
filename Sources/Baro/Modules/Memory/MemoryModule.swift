@@ -68,8 +68,8 @@ final class MemoryModule: TelemetryModule {
 
 extension MemoryModule {
     /// `--render` only: made-up pressure before the live reading (see CPUModule.showSampleHistory).
-    func showSampleHistory(_ pressure: [Double]) {
-        var time = Date().addingTimeInterval(-15 * Double(pressure.count))
+    func showSampleHistory(_ pressure: [Double], endingAt end: Date = Date()) {
+        var time = end.addingTimeInterval(-15 * Double(pressure.count))
         for value in pressure {
             pressureHistory.append(value, at: time)
             time += 15

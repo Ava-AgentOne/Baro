@@ -100,8 +100,8 @@ final class StorageModule: TelemetryModule {
 extension StorageModule {
     /// `--render` only: made-up reading and writing before the live readings (see
     /// CPUModule.showSampleHistory).
-    func showSampleHistory(read: [Double], write: [Double]) {
-        var time = Date().addingTimeInterval(-4 * Double(read.count))
+    func showSampleHistory(read: [Double], write: [Double], endingAt end: Date = Date()) {
+        var time = end.addingTimeInterval(-4 * Double(read.count))
         for (read, write) in zip(read, write) {
             readHistory.append(read, at: time)
             writeHistory.append(write, at: time)

@@ -6,9 +6,11 @@
 //
 // --render draws the menu, the panels, the icons and the Settings window with sample apps and
 // sample history, never this Mac's own apps. This script places them on a made-up desktop:
-//   screenshot-light.png, screenshot-dark.png   the menu open under Baro's icon, with the CPU panel
-//   panels-light.png, panels-dark.png           the memory, SSD and GPU panels side by side
-// and copies the app icon, the two menu bar icon styles and the Settings window.
+//   screenshot-light.png, screenshot-dark.png   the menu open under Baro's icon (the graph with the
+//                                               network speeds), the CPU panel beside it and the
+//                                               pointer resting on its graph
+//   panels-light.png, panels-dark.png           the memory, SSD, GPU and network panels side by side
+// and copies the app icon, the menu bar icons and the Settings window.
 
 import AppKit
 
@@ -194,9 +196,9 @@ func pointer(at tip: NSPoint) {
 // The menu open under Baro's icon, with the pointer on the CPU row and its panel beside it.
 for look in looks {
     let menu = load("menu-cpu-\(look.name).png")
-    let panel = load("cpu-panel-\(look.name).png")
-    let icon = load("icon-graph-\(look.name)-clear.png", pixelsPerPoint: 4)
-    let width: CGFloat = 640
+    let panel = load("cpu-panel-hover-\(look.name).png")   // the pointer rests on its graph
+    let icon = load("icon-graph-network-\(look.name)-clear.png", pixelsPerPoint: 4)
+    let width: CGFloat = 680   // room for the panel left of the menu, now that the icon is wider
     let menuY = barHeight + 5
     let panelY = menuY + 45   // level with the CPU row, as macOS places a side panel
     let height = panelY + panel.size.height + 40
@@ -204,14 +206,16 @@ for look in looks {
         wallpaper(NSRect(x: 0, y: 0, width: width, height: height), look)
         let menuX = menuBar(width: width, look, icon: icon) - 9
         card(menu, at: NSPoint(x: menuX, y: menuY), look)
-        card(panel, at: NSPoint(x: menuX - panel.size.width + 4, y: panelY), look)
-        pointer(at: NSPoint(x: menuX + 196, y: menuY + 62))
+        let panelX = menuX - panel.size.width + 4
+        card(panel, at: NSPoint(x: panelX, y: panelY), look)
+        // On the CPU panel's graph, where --render's hover sits (70% across, in its second card).
+        pointer(at: NSPoint(x: panelX + 20 + 0.7 * 200, y: panelY + 232 + 30))
     }
 }
 
-// The memory, SSD and GPU panels side by side.
+// The memory, SSD, GPU and network panels side by side.
 for look in looks {
-    let panels = ["ram-panel", "ssd-panel", "gpu-panel"].map { load("\($0)-\(look.name).png") }
+    let panels = ["ram-panel", "ssd-panel", "gpu-panel", "network-panel"].map { load("\($0)-\(look.name).png") }
     let margin: CGFloat = 36, gap: CGFloat = 28
     let width = margin * 2 + panels.reduce(0) { $0 + $1.size.width } + gap * CGFloat(panels.count - 1)
     let height = margin * 2 + (panels.map(\.size.height).max() ?? 0)
@@ -241,8 +245,8 @@ scaleIcon: do {
     print("Wrote \(out)/icon.png")
 }
 
-// As they are: the two menu bar icon styles (drawn 6 times larger) and the Settings window.
-for name in ["icon-graph", "icon-cores", "settings"] {
+// As they are: the menu bar icons (drawn 6 times larger) and the Settings window.
+for name in ["icon-graph", "icon-cores", "icon-graph-network", "settings"] {
     for look in looks {
         let file = "\(name)-\(look.name).png"
         try? FileManager.default.removeItem(atPath: "\(out)/\(file)")

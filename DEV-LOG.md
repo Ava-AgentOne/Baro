@@ -1219,3 +1219,24 @@ Network speeds (`Design/settings-*.png` now show it).
 
 **Committed and pushed** on his word ("commit and push it"): 0.9.0 is on GitHub's `main`. It is
 not released: no test release yet, and friends' copies are offered nothing.
+
+## 2026-12-07 — 0.9.0: the README, then the test release
+
+**Request:** "Yes, prepare it": update the README and make a 0.9.0 test release.
+
+**README:** Network is now in the tagline, the introduction and the features (its panel, the
+speeds beside the icon, and any moment in the graphs on hover). The menu bar section has a picture
+of the graph with the speeds, Settings lists the Network speeds switch, and a new question says why
+Baro doesn't show the Wi-Fi's name. The pictures are new, from `--render`:
+
+- **The main picture:** the five-row menu, the icon with the speeds, and the CPU panel with the
+  pointer resting on its graph. The made-up history ends at 9:41, the made-up clock's time, so the
+  label's time fits.
+- **The panels picture:** memory, SSD, GPU and network, side by side.
+
+`Scripts/readme-pictures.swift` draws the main picture wider (680 points) and adds the panel.
+
+**Checked:** `Scripts/test-update.sh`: 19 passed. Every picture was looked at, light and dark;
+nothing personal in them.
+
+**Then:** committed and pushed, then `./release.sh test 0.9.0`.

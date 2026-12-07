@@ -6,7 +6,7 @@
 
 <p align="center">
   A small system monitor that lives in your Mac's menu bar.<br>
-  CPU, memory, SSD and GPU at a glance, with a detailed panel for each.
+  CPU, memory, SSD, GPU and network at a glance, with a detailed panel for each.
 </p>
 
 <p align="center">
@@ -24,20 +24,23 @@
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/screenshot-dark.png">
-    <img src="docs/screenshot-light.png" width="640" alt="Baro's menu open under its graph in the menu bar, with the pointer on the CPU row and the CPU panel beside it">
+    <img src="docs/screenshot-light.png" width="680" alt="Baro's menu open under its graph and network speeds in the menu bar, with the CPU panel beside it and the pointer resting on its graph">
   </picture>
 </p>
 
 Baro shows how hard your Mac is working, right in the menu bar. Its icon is a small live graph
-that rises and falls with the CPU. Click it to see the CPU, memory, SSD and GPU, each with its
-live number, then rest the pointer on any of them for the details.
+that rises and falls with the CPU, and it can show your network speed beside it. Click it to see
+the CPU, memory, SSD, GPU and network, each with its live number, then rest the pointer on any of
+them for the details.
 
 ## Features
 
 - **Live in the menu bar.** A moving graph of CPU use, or one bar for each core. Blue when calm,
-  amber when busy (70% and up), red near the limit (90% and up).
-- **Everything in one click.** Your Mac's model and chip, then CPU, memory, SSD and GPU, each with
-  its number, a short line of details (temperature, speed, free space) and a bar.
+  amber when busy (70% and up), red near the limit (90% and up). Your upload and download speed
+  can sit beside it.
+- **Everything in one click.** Your Mac's model and chip, then CPU, memory, SSD, GPU and network,
+  each with its number, a short line of details (temperature, speed, free space, connection) and
+  a bar.
 - **A panel for each.** Rest the pointer on a row and its panel opens beside the menu:
   - **CPU:** use by apps and by the system, temperature, the last 2 minutes, every core by group
     with its speed, the busiest apps, load and uptime.
@@ -46,10 +49,16 @@ live number, then rest the pointer on any of them for the details.
   - **SSD:** used and free space, temperature, the drive's own health report and how much has been
     written to it, reading and writing over the last 2 minutes, and the apps using the disk.
   - **GPU:** use and its 2-minute average, temperature, the last 2 minutes and memory in use.
+  - **Network:** download and upload speed now and over the last 2 minutes, your connection (on
+    Wi-Fi its standard, band, signal and speed; on a cable its speed; your address on the network
+    and whether a VPN is on) and the apps using the network most.
+- **Any moment in the graphs.** Rest the pointer on a graph in any panel to see the reading at
+  that moment and its time.
 - **Made for Apple Silicon.** Baro asks your Mac what it has (chip, core groups and their names,
   memory, sensors) instead of assuming a model, and leaves out anything it can't read.
-- **Light on your Mac.** About half a percent of one core while the menu is closed. App lists and
-  full sensor sweeps run only while a panel is open.
+- **Light on your Mac.** Under one percent of one core while the menu is closed (about half a
+  percent without the network speeds). App lists and full sensor sweeps run only while a panel is
+  open.
 - **Light or dark.** Follows your Mac, or pick one. The menu bar icon comes in colour or in plain
   black and white, like Apple's own icons.
 - **Keeps itself up to date.** Baro tells you when a new version is ready and installs it when you
@@ -60,10 +69,10 @@ live number, then rest the pointer on any of them for the details.
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/panels-dark.png">
-    <img src="docs/panels-light.png" width="848" alt="The memory, SSD and GPU panels side by side">
+    <img src="docs/panels-light.png" width="1116" alt="The memory, SSD, GPU and network panels side by side">
   </picture>
   <br>
-  <sub>The memory, SSD and GPU panels. The CPU panel is in the picture at the top.</sub>
+  <sub>The memory, SSD, GPU and network panels. The CPU panel is in the picture at the top.</sub>
 </p>
 
 ## The menu bar icon
@@ -75,7 +84,7 @@ Pick a style in Settings.
     <td align="center" width="50%">
       <picture>
         <source media="(prefers-color-scheme: dark)" srcset="docs/icon-graph-dark.png">
-        <img src="docs/icon-graph-light.png" width="165" alt="The moving graph icon, enlarged">
+        <img src="docs/icon-graph-light.png" width="183" alt="The moving graph icon, enlarged">
       </picture>
       <br><b>Moving graph</b><br>
       Each bar is one reading of CPU use, the newest on the right.
@@ -83,13 +92,23 @@ Pick a style in Settings.
     <td align="center" width="50%">
       <picture>
         <source media="(prefers-color-scheme: dark)" srcset="docs/icon-cores-dark.png">
-        <img src="docs/icon-cores-light.png" width="189" alt="The core bars icon, enlarged">
+        <img src="docs/icon-cores-light.png" width="207" alt="The core bars icon, enlarged">
       </picture>
       <br><b>Core bars</b><br>
       One bar for each core, grouped by kind, each coloured by how busy that core is.
     </td>
   </tr>
 </table>
+
+Switch on **Network speeds** in Settings to see your upload (orange) over your download (blue)
+beside either style:
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/icon-graph-network-dark.png">
+    <img src="docs/icon-graph-network-light.png" width="381" alt="The moving graph icon with the network speeds beside it, enlarged">
+  </picture>
+</p>
 
 ## Install
 
@@ -113,6 +132,7 @@ Choose **Settings…** at the bottom of Baro's menu, or open Baro again from App
 - **Colour:** in colour, or plain like Apple's icons.
 - **Refresh:** how often the icon updates (every 1, 2 or 5 seconds). The open menu updates every
   second.
+- **Network speeds:** your upload and download speed beside the icon.
 - **Appearance:** automatic, light or dark, for the menu and the panels.
 - **Open Baro at login.**
 - **Software update:** check for new versions automatically, or check now.
@@ -148,6 +168,11 @@ purpose and frees it when apps need it.
 
 On macOS 26 and newer, check System Settings › Menu Bar and make sure Baro is allowed. On a
 crowded menu bar, macOS also hides icons that don't fit, for example behind the camera notch.
+
+#### Why doesn't Baro show my Wi-Fi network's name?
+
+macOS shows it only to apps that are allowed to see your location, and Baro doesn't ask for
+that. The Network panel shows the Wi-Fi's standard, band, signal and speed instead.
 
 #### Which Macs does it work on?
 
