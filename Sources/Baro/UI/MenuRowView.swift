@@ -44,8 +44,8 @@ final class MenuRowView: NSView {
         // The category's icon, centred in its column across both lines of the row: blue like
         // the bars (made blue on request; it was grey), white on the highlight, which is blue itself.
         var left: CGFloat = 14
-        if let icon {
-            if let image = icon.image(colour: highlighted ? .white : Palette.accent, description: title) {
+        if let icon = summary.icon ?? icon {
+            if let image = icon.image(colour: highlighted ? .white : summary.iconColor ?? Palette.accent, description: title) {
                 let size = image.size
                 let rect = NSRect(x: (left + (Self.iconColumn - size.width) / 2).rounded(),
                                   y: (20 - size.height / 2).rounded(), width: size.width, height: size.height)
@@ -98,7 +98,7 @@ final class MenuRowView: NSView {
         let fraction = CGFloat(min(1, max(0, summary.fraction)))
         if fraction > 0 {
             let fill = NSRect(x: track.minX, y: track.minY, width: max(4, track.width * fraction), height: track.height)
-            (highlighted ? NSColor.white : Palette.severity(summary.alert)).setFill()
+            (highlighted ? NSColor.white : summary.barColor ?? Palette.severity(summary.alert)).setFill()
             NSBezierPath(roundedRect: fill, xRadius: 2, yRadius: 2).fill()
         }
     }

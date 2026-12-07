@@ -9,6 +9,7 @@ enum Settings {
         static let plainIcon = "plainIcon"              // Bool: black/white like Apple's icons
         static let refreshInterval = "refreshInterval"  // seconds between icon updates
         static let networkInMenuBar = "networkInMenuBar" // Bool: upload and download speeds beside the icon
+        static let graphRange = "graphRange"            // the panels' graphs: 0 5 min, 1 hour, 2 12 hours, 3 a day
         static let appearance = "appearance"            // "auto", "light" or "dark"
         static let checkForUpdates = "checkForUpdates"  // Bool: look for new versions (on unless switched off)
         static let lastUpdateCheck = "lastUpdateCheck"  // Date of the last check that worked

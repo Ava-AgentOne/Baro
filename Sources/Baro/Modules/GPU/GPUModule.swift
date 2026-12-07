@@ -19,6 +19,8 @@ final class GPUModule: TelemetryModule {
     private(set) var temperature: TemperatureReading?
     /// One point every 4 seconds (the average of the readings in between) over 2 minutes.
     private(set) var history = History(capacity: 30)
+    /// Use for the panel's graph, up to a day, saved across restarts.
+    var graph = HistoryStore.shared.series("gpu", channels: 1)
 
     private var zeroStreak = 0
     private var lastTemperatureRead: Date?
@@ -49,6 +51,7 @@ final class GPUModule: TelemetryModule {
             zeroStreak = 0
         }
         if !held { utilization = reading.utilization }
+        graph.add([utilization])
 
         windowSum += utilization
         windowCount += 1

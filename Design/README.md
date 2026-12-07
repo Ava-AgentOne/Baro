@@ -129,3 +129,16 @@ a see-through grey line with small corners. `network/built-frames.png` shows the
 speeds on a light, a brown and a dark menu bar. And every panel's graph now shows the reading under the pointer and its time:
 `hover-light.png` and `hover-dark.png` show the five panels with the pointer resting on each graph
 (sample apps and made-up history).
+
+**Graph ranges, RAM use and Battery (2026-12-07):** `battery/battery-dark.png`
+and `battery/battery-light.png`, drawn by `battery/draw_battery_screens.swift` with Baro's own code.
+1 Every graph except the SSD's gets a switch (5m, 1h, 12h, 1d); one choice serves all of them, and a
+day of readings is kept and saved, with gaps where the Mac slept. The RAM graph shows memory used,
+and pressure moves into the card above it. 2 Battery (MacBooks only): a sixth row and its panel,
+with the charge, time left, temperature, the charge over time, power, health and the apps using the
+most energy. The readings and apps are made up.
+
+**Approved and built (2026-12-07, 0.10.0):** "nice i like what you have done", with one change: the
+battery's icon and bar take each state's colour, green on the charger, blue on battery and red only
+from 20% down (the picture was redrawn that way). Built as drawn, except that the real panel's
+graphs show a gap where the Mac slept without the word "asleep".

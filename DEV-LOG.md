@@ -51,7 +51,8 @@ a test release first, then promoted.
       choice). The same day 0.8.1 replaced the release key, also released to everyone. Still
       open: which macOS the friends' Macs run (Baro asks for 14 or newer).*
 - [x] **Network** (2026-12-07, 0.9.0, released the same day).
-- [ ] **Later, one new block each:** Battery (laptops only), Fans, Power (watts), Neural Engine.
+- [x] **Battery** (2026-12-07, built in 0.10.0, not released yet).
+- [ ] **Later, one new block each:** Fans, Power (watts), Neural Engine.
 - [ ] **Mac Studio day:** install it, check that its core groups and sensors appear by
       themselves, add its sensor names to the table.
 
@@ -1254,3 +1255,88 @@ nothing personal in them.
 GitHub's newest release. The feed every copy reads serves exactly the `latest.json` signed here,
 the release holds the disk image, the zip and the feed, and this Mac's copy is offered nothing
 (`--check-update`: "No newer version"). Friends' copies offer 0.9.0 at their next check.
+
+## 2026-12-07 — Graph ranges, RAM use and Battery: pictures first
+
+**Request:** "in the RAM panel, in the Graph instead of pressure show the RAM usage"; "for the graph
+add the option to log the Data up to 24 Hours, with toggle option of (5 Min, 1 hour, 12 hours,
+1 day), for all graph except SSD"; "For the battery show me a pic of how your going to lay it down".
+
+**Checked first:** the battery reports everything shown here without admin rights
+(`AppleSmartBattery`): charge, charging, time to full or empty, cycles and the design's cycle count,
+the design capacity, the charger's watts, and the power telemetry (what the Mac draws, what comes
+in, what goes into the battery). Its temperature comes from the battery sensors Baro already reads.
+
+**Pictures (waiting for his OK):** `Design/battery/battery-dark.png` and `-light.png`.
+
+1. **Graphs:** a switch on every graph but the SSD's (5m, 1h, 12h, 1d). One choice serves all
+   graphs and is remembered. Baro keeps a day of readings and saves them, so a restart or an update
+   doesn't empty the graphs; a gap is a time the Mac was asleep. The RAM graph shows memory used,
+   and pressure moves into the card above it.
+2. **Battery (MacBooks only):** a sixth row (the charge, then charging or the time left; its bar
+   amber below 20%, red below 10%) and a panel: charge and time left, temperature, the charge over
+   the chosen time, power, health, and the apps using the most energy. Not in the menu bar unless he
+   asks.
+
+**His answer:** "nice i like what you have done", with one change: "for the Battery make the icon in
+different colors not just blue for the 3 status, with RED color only when it reach 20%". The
+picture was redrawn that way: green on the charger, blue on battery, red from 20% down.
+
+## 2026-12-07 — Graph ranges, RAM use and Battery, built (0.10.0)
+
+**Built, as approved:**
+
+- **Graph ranges:** the CPU, RAM, GPU, Network and Battery graphs have a switch: 5m · 1h · 12h ·
+  1d. One choice serves all of them and is remembered (5 minutes at first).
+  - Each graph keeps, per range, 60 readings averaged over 5 s, 1 min, 12 min or 24 min: up to a
+    day, placed by their time, with a gap where the Mac slept. The hover label shows the time,
+    and the day when it isn't today.
+  - The readings are saved to `graphs.json` (Application Support) every 5 minutes, when Baro
+    quits or updates, and when it is stopped from the command line; Baro reads them back when it
+    starts.
+- **RAM:** the graph shows memory used. Pressure moved into the first card, and memory is read every
+  5 s (pressure was read every 15 s).
+- **Battery** (MacBooks only), as in the picture:
+  - **The row:** its icon shows the charge, with a bolt while charging. The icon and the bar are
+    green on the charger, blue on battery, and red from 20% down.
+  - **The panel:** the charge, what it is doing and the time left; the battery's temperature; the
+    charge over time; power; health; the apps using the most energy.
+  - On a Mac without a battery the row is hidden.
+- The version is 0.10.0 (build 24), and `CHANGELOG.md` has its notes.
+
+**Checked:**
+
+- **Build:** no warnings.
+- **`--selftest`:** it reads the battery as `ioreg` does. It showed 70%, "Not charging" (a 20-W
+  charger giving 7.9 W while the Mac used 8.2 W), 47 of 1,000 cycles and a maximum capacity of
+  100%. The energy list ranked his apps by milliwatts, at about 10 ms a look.
+- **`--render`:** every panel has its switch, and the RAM and Battery panels look as approved.
+- **Saving:** stopping Baro wrote `graphs.json`, and the next launch read it back.
+- **Cost:** 0.67% of one core over 3 minutes with the menu closed and the speeds on (0.78% before).
+  The extra reads cost nothing measurable.
+
+**Not checked on screen:** clicking the switch and hovering in the real menu. The screen-control card
+timed out while he was away. A click reaches the switch as a mouse-down or through the panel's own
+look at the mouse button (30 times a second while it is open), in case the menu passes it on to
+neither.
+
+**Before a release:** the README needs Battery and the graph ranges, and new pictures (the menu now
+has six rows).
+
+**Then:** "yes check them but also you have text over lap", with a picture of the Battery panel's
+title, where "Not charging · 20-W charger" ran over "Battery".
+
+- **Fixed:** a panel title's detail now gets only the room its title leaves (cut short with "…"
+  if it must be). The Battery's detail names only the charger ("20-W charger", or "On battery"),
+  since its state is under the dial. Checked with `--render`; installed.
+- **The on-screen check, tried again with his OK, still couldn't open a menu.** Not Baro's,
+  and not even the Apple menu: the clicks reached the menu bar but nothing opened.
+  - A window of macOS's Screenshot tool (`screencaptureui`, running since Dec 4) has covered the
+    MacBook's own screen all along; it may be what stops menus opening.
+  - So clicking the switch and hovering in the real menu are still unchecked.
+
+**Checked by him in the real menu:** "Both work": the range switch reacts to clicks, and the
+pointer's reading and time show on the graphs.
+
+**Committed and pushed** on his word ("Yes, commit and push"): 0.10.0 is on GitHub's `main`, not
+released (no test release yet; friends' copies are offered nothing).

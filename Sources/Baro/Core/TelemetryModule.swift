@@ -15,6 +15,11 @@ struct RowSummary {
     var detail: String      // "User 3% · System 2%"
     var fraction: Double    // 0...1, length of the row's bar
     var alert: Double       // 0...1, picks the bar colour (amber from 0.7, red from 0.9)
+    /// In place of the module's icon (the battery's shows its charge, and a bolt while charging).
+    var icon: RowIcon?
+    /// In place of the blue icon and the bar's colour by `alert` (the battery's follow its state).
+    var iconColor: NSColor?
+    var barColor: NSColor?
 
     init(value: String, detail: String, fraction: Double, alert: Double? = nil) {
         self.value = value

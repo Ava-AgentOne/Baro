@@ -63,7 +63,8 @@ final class SSDPanelView: CardPanelView {
                                   upColor: Palette.accent, downColor: Palette.second,
                                   middle: .separatorColor, floor: 1_000_000)
         let reads = module.readHistory.values, writes = module.writeHistory.values
-        drawHover(over: chart, layout: .bars, slots: module.readHistory.capacity, times: module.readHistory.times) { index in
+        let xs = Self.positions(.bars, rect: chart, slots: module.readHistory.capacity, count: reads.count)
+        drawHover(over: chart, xs: xs, times: module.readHistory.times) { index in
             "Read \(Format.rate(reads[index])) · Write \(Format.rate(index < writes.count ? writes[index] : 0))"
         }
         PanelDrawing.dot(x: left, centerY: y + 99, color: Palette.accent)

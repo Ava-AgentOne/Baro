@@ -13,6 +13,7 @@ struct AppUsage {
     var diskWrite: Double     // bytes per second
     var networkIn: Double = 0 // bytes per second, received (the Network panel)
     var networkOut: Double = 0 // bytes per second, sent
+    var energy: Double = 0     // milliwatts of processor work (the Battery panel)
 }
 
 /// The busiest apps, from `/bin/ps`. `ps` is the only way a normal app sees root-owned

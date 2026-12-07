@@ -86,22 +86,19 @@ final class NetworkPanelView: CardPanelView {
             PanelDrawing.text(word, x: x + arrowWidth + 3, y: y + 10, font: PanelDrawing.captionBold, color: ink2)
             PanelDrawing.text(Format.rate(value), x: x, y: y + 26, font: Self.bigFont, color: ink)
         }
+        let range = GraphRange.current, now = GraphClock.now()
+        let points = module.graph.shown(range, now: now)
         let chart = NSRect(x: left, y: y + 62, width: contentWidth, height: 56)
-        PanelDrawing.mirroredBars(up: module.downHistory.values, down: module.upHistory.values,
-                                  slots: module.downHistory.capacity, in: chart,
-                                  upColor: Palette.accent, downColor: Palette.second,
-                                  middle: .separatorColor, floor: 100_000)
-        PanelDrawing.text("Last 2 minutes", x: left, y: y + 126, font: PanelDrawing.captionFont, color: ink2)
-        if let busiest = module.downHistory.values.max(), busiest >= 1000 {
-            PanelDrawing.text("busiest ↓ \(Format.rate(busiest))", x: right, y: y + 126,
-                              font: PanelDrawing.captionFont, color: ink2, align: .right)
+        let xs = PanelDrawing.timeMirroredBars(points, range: range, now: now, in: chart, upColor: Palette.accent,
+                                               downColor: Palette.second, middle: .separatorColor, floor: 100_000)
+        if let busiest = points.map({ $0.values[0] }).max(), busiest >= 1000 {
+            PanelDrawing.text("peak ↓ \(Format.rate(busiest))", x: left, y: y + 127,
+                              font: PanelDrawing.captionFont, color: ink2, maxWidth: contentWidth - 106)
         }
-
-        // The label goes below the graph here, so it doesn't cover the speeds now.
-        let downs = module.downHistory.values, ups = module.upHistory.values
-        drawHover(over: chart, layout: .bars,
-                  slots: module.downHistory.capacity, times: module.downHistory.times, labelBelow: true) { index in
-            "↓ \(Format.rate(downs[index])) · ↑ \(Format.rate(index < ups.count ? ups[index] : 0))"
+        drawRangeSwitch(right: right, y: y + 125)
+        drawHover(over: chart, xs: xs, times: points.map(\.time)) { index in
+            let values = points[index].values
+            return "↓ \(Format.rate(values[0])) · ↑ \(Format.rate(values.count > 1 ? values[1] : 0))"
         }
 
         // Card 2: the connection.

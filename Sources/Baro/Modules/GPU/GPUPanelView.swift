@@ -28,16 +28,18 @@ final class GPUPanelView: CardPanelView {
                  parts: [(module.utilization, Palette.accent)])
         drawTemperature(module.temperature, y: y + 128)
 
-        // Card 2: usage over the last 2 minutes.
+        // Card 2: use over the chosen time (the switch: 5 minutes to a day).
         y += 158 + 8
         card(top: y, height: 84)
-        drawHeading("Last 2 minutes", y: y + 10)
-        let chart = NSRect(x: left, y: y + 30, width: contentWidth, height: 44)
-        PanelDrawing.lines([(module.history.values, Palette.accent)], slots: module.history.capacity, in: chart,
-                           wash: Palette.wash, baseline: .separatorColor)
-        let use = module.history.values
-        drawHover(over: chart, layout: .line, slots: module.history.capacity, times: module.history.times) { index in
-            "Usage \(Format.percent(use[index]))"
+        drawHeading("Use", y: y + 10)
+        drawRangeSwitch(right: right, y: y + 8)
+        let range = GraphRange.current, now = GraphClock.now()
+        let points = module.graph.shown(range, now: now)
+        let chart = NSRect(x: left, y: y + 32, width: contentWidth, height: 44)
+        let xs = PanelDrawing.timeLines(points, channels: [(0, Palette.accent)], range: range, now: now, in: chart,
+                                        wash: Palette.wash, baseline: .separatorColor)
+        drawHover(over: chart, xs: xs, times: points.map(\.time)) { index in
+            "Usage \(Format.percent(points[index].values[0]))"
         }
 
         // Card 3: memory. Apple chips share one memory between CPU and GPU.

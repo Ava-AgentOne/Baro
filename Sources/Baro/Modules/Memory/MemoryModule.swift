@@ -6,40 +6,29 @@ final class MemoryModule: TelemetryModule {
     let rowIcon: RowIcon? = .symbol("memorychip")
     let isAvailable = true
     let menuInterval: TimeInterval = 1
-    /// Pressure is read every 15 seconds even with the menu closed, for the 10-minute line.
-    let backgroundInterval: TimeInterval? = 15
+    /// Memory is read every 5 seconds even with the menu closed, for the graph (2026-12-07; until
+    /// then pressure every 15 s for a 10-minute line). One read costs well under a millisecond.
+    let backgroundInterval: TimeInterval? = 5
 
     let total: UInt64
     private(set) var snapshot: MemorySnapshot?
-    /// Memory pressure every 15 seconds over the last 10 minutes, oldest first.
-    private(set) var pressureHistory = History(capacity: 40)
+    /// Memory used, as a share of all memory, for the panel's graph: up to a day, saved.
+    var graph = HistoryStore.shared.series("memory", channels: 1)
     let processes = ProcessList()
     /// Called on the main thread when a new app list arrives (the open panel redraws).
     var onAppsUpdated: (() -> Void)?
-
-    private var lastHistoryPoint: Date?
 
     init(profile: HardwareProfile) {
         total = profile.memoryBytes
     }
 
     func sample(_ level: SampleLevel) {
-        if level == .icon {
-            if let pressure = HostMemory.pressure() { addHistoryPoint(pressure) }
-            return
-        }
         snapshot = HostMemory.read(total: total) ?? snapshot
-        if let snapshot { addHistoryPoint(snapshot.pressure) }
+        if let snapshot, snapshot.total > 0 { graph.add([Double(snapshot.used) / Double(snapshot.total)]) }
+        guard level >= .menu else { return }
         if level == .panel {
             processes.refresh { [weak self] in self?.onAppsUpdated?() }
         }
-    }
-
-    private func addHistoryPoint(_ pressure: Double) {
-        let now = Date()
-        if let last = lastHistoryPoint, now.timeIntervalSince(last) < 14.5 { return }
-        pressureHistory.append(pressure)
-        lastHistoryPoint = now
     }
 
     /// The apps using the most memory, helpers included.
@@ -67,12 +56,8 @@ final class MemoryModule: TelemetryModule {
 }
 
 extension MemoryModule {
-    /// `--render` only: made-up pressure before the live reading (see CPUModule.showSampleHistory).
-    func showSampleHistory(_ pressure: [Double], endingAt end: Date = Date()) {
-        var time = end.addingTimeInterval(-15 * Double(pressure.count))
-        for value in pressure {
-            pressureHistory.append(value, at: time)
-            time += 15
-        }
+    /// `--render` only: made-up use in place of this Mac's.
+    func showSampleGraph(_ graph: GraphSeries) {
+        self.graph = graph
     }
 }

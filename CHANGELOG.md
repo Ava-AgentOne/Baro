@@ -4,6 +4,12 @@ One section per version, newest first. `release.sh` takes the "- " lines under a
 heading as the notes that the update window and the release page show, so they are written
 for the people who use Baro.
 
+## 0.10.0
+
+- A Battery row on MacBooks: the charge and what it's doing, green on the charger, blue on battery and red from 20% down. Its panel shows the time left, the battery's temperature, the charge over time, where the power goes, its health and the apps using the most energy.
+- Every graph but the SSD's can now look back 5 minutes, 1 hour, 12 hours or a day. Baro keeps a day of readings, even when it restarts or updates.
+- The memory graph now shows memory used; pressure moved into the card above it.
+
 ## 0.9.0
 
 - A new Network row: download and upload speed. Its panel shows the last 2 minutes, the connection (Wi-Fi standard, signal, link speed, address, VPN) and the apps using the network most.

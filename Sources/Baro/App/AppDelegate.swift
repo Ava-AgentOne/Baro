@@ -9,6 +9,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var updater: Updater?
     private var updateWindow: UpdateWindowController?
     private var defaultsObserver: NSObjectProtocol?
+    private var stopSignal: DispatchSourceSignal?
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         let profile = HardwareProfile.read()
@@ -62,6 +63,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
         sampler.start()
         updater.start()
+        // The graphs' day of readings is saved every 5 minutes and when Baro quits (2026-12-07).
+        HistoryStore.shared.startSaving()
+        // Stopped from the command line (`pkill`, as `build.sh --install` does), Baro gets SIGTERM,
+        // which skips applicationWillTerminate: save then too, and stop.
+        signal(SIGTERM, SIG_IGN)
+        let stopSignal = DispatchSource.makeSignalSource(signal: SIGTERM, queue: .main)
+        stopSignal.setEventHandler {
+            HistoryStore.shared.save()
+            exit(0)
+        }
+        stopSignal.resume()
+        self.stopSignal = stopSignal
 
         self.temperatures = temperatures
         self.settingsWindow = settingsWindow
@@ -70,6 +83,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         self.sampler = sampler
         self.statusItem = statusItem
         self.menuController = menuController
+    }
+
+    func applicationWillTerminate(_ notification: Notification) {
+        HistoryStore.shared.save()
     }
 
     /// Baro has no Dock icon, so opening it again (from Applications or Spotlight)

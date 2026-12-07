@@ -88,6 +88,20 @@ enum SelfTest {
                     print("Health  not reported")
                 }
             }
+            if let battery = module as? BatteryModule, let reading = battery.reading {
+                let watts = { (value: Double?) in value.map { String(format: "%.1f W", $0) } ?? "–" }
+                print("Battery \(Format.percent(reading.level)), \(battery.state)\(battery.timeText.map { ", " + $0 } ?? ""); " +
+                      "max capacity \(reading.maximumCapacity.map { "\($0)%" } ?? "–"), cycles \(reading.cycles.map(String.init) ?? "–") of " +
+                      "\(reading.designCycles.map(String.init) ?? "–"); charger \(reading.chargerWatts.map { "\($0) W" } ?? "none"), " +
+                      "in \(watts(reading.wattsIn)), Mac uses \(watts(reading.wattsUsed)), battery \(watts(reading.batteryWatts))")
+                battery.energy.refreshNow()
+                Thread.sleep(forTimeInterval: 1)
+                let lookStart = Date()
+                battery.energy.refreshNow()
+                let took = Date().timeIntervalSince(lookStart) * 1000
+                let apps = battery.energy.busiestApps.map { "\($0.name) \(Format.power(milliwatts: $0.energy))" }
+                print(String(format: "Energy  %@ (%.0f ms)", apps.isEmpty ? "none" : apps.joined(separator: ", "), took))
+            }
             if let network = module as? NetworkModule {
                 if let connection = network.connection {
                     let link = connection.linkBitsPerSecond > 0
@@ -141,6 +155,15 @@ enum SelfTest {
                  diskRead: 120_000, diskWrite: 40_000),
     ]
 
+    /// The same, for the Battery panel: milliwatts.
+    private static let sampleEnergyApps: [AppUsage] = [
+        ("Safari", URL(fileURLWithPath: "/Applications/Safari.app").resolvingSymlinksInPath().path, 640.0),
+        ("Photos", "/System/Applications/Photos.app", 310), ("Music", "/System/Applications/Music.app", 120),
+        ("Mail", "/System/Applications/Mail.app", 40), ("Messages", "/System/Applications/Messages.app", 12),
+    ].map { name, path, milliwatts in
+        AppUsage(name: name, bundlePath: path, memory: 0, cpu: 0, diskRead: 0, diskWrite: 0, energy: milliwatts)
+    }
+
     /// The same, for the Network panel: received and sent, bytes per second.
     private static let sampleNetworkApps: [AppUsage] = [
         ("Safari", URL(fileURLWithPath: "/Applications/Safari.app").resolvingSymlinksInPath().path, 790_000.0, 30_000.0),
@@ -189,11 +212,10 @@ enum SelfTest {
         let sampleEnd = Calendar.current.date(bySettingHour: 9, minute: 41, second: 0, of: Date()) ?? Date()
         // The history graphs start with made-up readings (like the sample apps), and the live
         // readings follow, the way a panel looks after a while.
-        memory.showSampleHistory(samplePattern(39, base: 0.17, wobble: 0.006, bursts: [(0.35, 0.05, 0.12), (0.7, 0.03, 0.08)]),
-                                 endingAt: sampleEnd)
+        GraphClock.fixed = sampleEnd
+        memory.showSampleGraph(sampleGraph([(0.64, 0.008, [(0.45, 0.03, 0.12), (0.8, 0.02, 0.06)])]))
         memory.sample(.menu)
         memory.processes.showSample(sampleApps)
-        print("pressure history points: \(memory.pressureHistory.values.count)")
 
         renderPanel(RAMPanelView(module: memory), name: "ram-panel", folder: folder)
 
@@ -203,10 +225,8 @@ enum SelfTest {
         let cpu = CPUModule(profile: profile, temperatures: temperatures)
         let disk = StorageModule(temperatures: temperatures)
         let gpu = GPUModule(profile: profile, temperatures: temperatures)
-        cpu.showSampleHistory(
-            user: samplePattern(58, base: 0.07, wobble: 0.01, bursts: [(0.15, 0.26, 0.05), (0.5, 0.18, 0.035), (0.78, 0.42, 0.04)]),
-            system: samplePattern(58, base: 0.03, wobble: 0.005, bursts: [(0.15, 0.07, 0.05), (0.5, 0.05, 0.035), (0.78, 0.11, 0.04)]),
-            endingAt: sampleEnd)
+        cpu.showSampleGraph(sampleGraph([(0.07, 0.01, [(0.15, 0.26, 0.05), (0.5, 0.18, 0.035), (0.78, 0.42, 0.04)]),
+                                         (0.03, 0.005, [(0.15, 0.07, 0.05), (0.5, 0.05, 0.035), (0.78, 0.11, 0.04)])]))
         disk.showSampleHistory(
             read: samplePattern(29, base: 400_000, wobble: 150_000,
                                 bursts: [(0.2, 160_000_000, 0.04), (0.55, 42_000_000, 0.05), (0.8, 95_000_000, 0.03)]),
@@ -215,6 +235,7 @@ enum SelfTest {
             endingAt: sampleEnd)
         gpu.showSampleHistory(samplePattern(29, base: 0.04, wobble: 0.01, bursts: [(0.3, 0.38, 0.08), (0.7, 0.22, 0.06)]),
                               endingAt: sampleEnd)
+        gpu.graph = sampleGraph([(0.04, 0.01, [(0.3, 0.38, 0.08), (0.7, 0.22, 0.06)])])
         for _ in 0..<10 {
             Thread.sleep(forTimeInterval: 0.5)
             cpu.sample(.menu)   // speed: first call starts the window, a later one fills it
@@ -232,21 +253,32 @@ enum SelfTest {
         // they never show this Mac's address or apps.
         let network = NetworkModule()
         network.showSample(
-            down: samplePattern(29, base: 150_000, wobble: 60_000, bursts: [(0.35, 4_300_000, 0.08), (0.85, 1_100_000, 0.15)]) + [1_200_000],
-            up: samplePattern(29, base: 45_000, wobble: 20_000, bursts: [(0.62, 800_000, 0.05)]) + [85_000],
+            graph: sampleGraph([(150_000, 60_000, [(0.35, 4_300_000, 0.04), (0.85, 1_100_000, 0.08)]),
+                                (45_000, 20_000, [(0.62, 800_000, 0.03)])]),
+            down: 1_200_000, up: 85_000,
             connection: NetworkConnection(interface: "en0", kind: .wifi, address: "192.168.1.20",
                                           linkBitsPerSecond: 1_201_000_000, vpn: true),
             wifi: WiFiDetails(standard: "Wi-Fi 6 (802.11ax)", band: "5 GHz", channel: 36, signal: -52, noise: -92,
                               transmitRate: 1201),
-            apps: sampleNetworkApps, endingAt: sampleEnd)
+            apps: sampleNetworkApps)
         renderPanel(NetworkPanelView(module: network), name: "network-panel", folder: folder)
+
+        // The Battery panel (2026-12-07), made up too.
+        let battery = BatteryModule(temperatures: temperatures)
+        battery.showSample(BatteryReading(level: 0.68, charging: true, onPower: true, full: false, minutesToFull: 179,
+                                          minutesToEmpty: nil, cycles: 47, designCycles: 1000, maximumCapacity: 100,
+                                          chargerWatts: 20, wattsIn: 18.2, wattsUsed: 5.9, batteryWatts: 12.3),
+                           temperature: TemperatureReading(average: 31, hottest: 32, sensors: 3),
+                           graph: sampleGraph([(0.62, 0.02, [(0.3, 0.25, 0.12), (0.9, 0.08, 0.05)])], asleep: 0.55...0.7),
+                           apps: sampleEnergyApps)
+        renderPanel(BatteryPanelView(module: battery), name: "battery-panel", folder: folder)
 
         // Each panel again with the pointer resting on its graph (2026-12-07): the reading under it,
         // and its time.
         let hovered: [(CardPanelView, String)] = [
             (RAMPanelView(module: memory), "ram-panel"), (CPUPanelView(module: cpu), "cpu-panel"),
             (SSDPanelView(module: disk), "ssd-panel"), (GPUPanelView(module: gpu), "gpu-panel"),
-            (NetworkPanelView(module: network), "network-panel"),
+            (NetworkPanelView(module: network), "network-panel"), (BatteryPanelView(module: battery), "battery-panel"),
         ]
         for (panel, name) in hovered {
             panel.renderHover = 0.7
@@ -255,7 +287,7 @@ enum SelfTest {
 
         // The main menu: its pieces stacked the way the menu shows them.
         var pieces: [NSView] = [MenuHeaderView(title: profile.modelName, subtitle: profile.summaryLine), MenuSeparatorView()]
-        for module in [cpu, memory, disk, gpu, network] as [TelemetryModule] {
+        for module in [cpu, memory, disk, gpu, network, battery] as [TelemetryModule] {
             pieces.append(MenuRowView(title: module.title, icon: module.rowIcon, summary: module.row))
         }
         pieces += [MenuSeparatorView(),
@@ -348,6 +380,23 @@ enum SelfTest {
             top += piece.frame.height
         }
         return menu
+    }
+
+    /// A made-up graph for the `--render` pictures, for every range, ending at `GraphClock.now()`:
+    /// each channel a wandering base with a few bursts (as `samplePattern`); `asleep` leaves part
+    /// of it empty.
+    private static func sampleGraph(_ channels: [(base: Double, wobble: Double, bursts: [(at: Double, height: Double, width: Double)])],
+                                    asleep: ClosedRange<Double>? = nil) -> GraphSeries {
+        GraphSeries.sample(channels: channels.count, end: GraphClock.now()) { fraction, channel in
+            if let asleep, asleep.contains(fraction) { return nil }
+            let shape = channels[channel], i = fraction * 59
+            var value = shape.base + shape.wobble * (sin(i * 1.3) + 0.6 * sin(i * 0.37 + 1))
+            for burst in shape.bursts {
+                let distance = (fraction - burst.at) / burst.width
+                value += burst.height * exp(-distance * distance)
+            }
+            return max(0, value)
+        }
     }
 
     /// Made-up readings for the history graphs in the `--render` pictures (a fresh process has

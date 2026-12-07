@@ -12,6 +12,8 @@ enum Palette {
     /// Wash under a line chart: the accent at low strength.
     static let wash = dynamic(light: 0x257de0, dark: 0x338ced, alpha: 0.13)
     static let amber = NSColor(hex: 0xfbb315)
+    /// The battery on its charger (2026-12-07): macOS's own green, which follows light and dark.
+    static let charging = NSColor.systemGreen
     static let red = NSColor(hex: 0xdc3c3d)
 
     /// The network speeds in the menu bar sit on a dark see-through pill (asked for 2026-12-07:

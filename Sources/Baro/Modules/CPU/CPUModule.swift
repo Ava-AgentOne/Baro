@@ -20,9 +20,8 @@ final class CPUModule: TelemetryModule {
     private(set) var perCore: [Double] = []
     /// The last 16 seconds, for the moving-graph icon.
     private(set) var history = History(capacity: 16)
-    /// User and system use every 2 seconds over the last 2 minutes, for the panel's graph.
-    private(set) var userHistory = History(capacity: 60)
-    private(set) var systemHistory = History(capacity: 60)
+    /// User and system use for the panel's graph, up to a day, saved across restarts.
+    var graph = HistoryStore.shared.series("cpu", channels: 2)
     private(set) var temperature: TemperatureReading?
     /// Average speed while working, over the whole CPU and per core group (nil: unknown).
     private(set) var speed: Double?
@@ -36,8 +35,6 @@ final class CPUModule: TelemetryModule {
     /// Set up on the first menu open; costs about 5 ms a reading, so only read while open.
     private lazy var frequency: CPUFrequency? = CPUFrequency()
     private var last: [CoreTicks]
-    private var lastHistoryPoint = Date()
-    private var userSum = 0.0, systemSum = 0.0, readingsSinceHistory = 0
 
     init(profile: HardwareProfile, temperatures: Temperatures?) {
         chip = profile.chip
@@ -107,26 +104,7 @@ final class CPUModule: TelemetryModule {
         perCore = cores
         history.append(total)
 
-        // One point per 2 seconds of time, whatever the update speed, so the panel's "Last 2
-        // minutes" is true: the average of the readings since the last point, once for every
-        // 2 seconds that passed. (Until 2026-12-05 it was one point per two readings, so with
-        // updates every 2 or 5 seconds the graph covered 4 or 10 minutes.)
-        userSum += user
-        systemSum += system
-        readingsSinceHistory += 1
-        let time = Date()
-        let slots = Int((time.timeIntervalSince(lastHistoryPoint) + 0.1) / 2)
-        if slots >= 1 {
-            for _ in 0..<min(slots, userHistory.capacity) {
-                userHistory.append(userSum / Double(readingsSinceHistory))
-                systemHistory.append(systemSum / Double(readingsSinceHistory))
-            }
-            userSum = 0
-            systemSum = 0
-            readingsSinceHistory = 0
-            // Keep the 2-second rhythm; after a long gap (the Mac slept) start it again from now.
-            lastHistoryPoint = slots > userHistory.capacity ? time : lastHistoryPoint.addingTimeInterval(Double(slots) * 2)
-        }
+        graph.add([user, system])
     }
 
     /// The cores sorted into their groups, fastest group first, each in kernel order.
@@ -165,12 +143,7 @@ final class CPUModule: TelemetryModule {
 extension CPUModule {
     /// `--render` only: made-up use before the live readings, so a picture of the panel shows a
     /// graph (a fresh process has only a few seconds of its own). Like the sample apps.
-    func showSampleHistory(user: [Double], system: [Double], endingAt end: Date = Date()) {
-        var time = end.addingTimeInterval(-2 * Double(user.count))
-        for (user, system) in zip(user, system) {
-            userHistory.append(user, at: time)
-            systemHistory.append(system, at: time)
-            time += 2
-        }
+    func showSampleGraph(_ graph: GraphSeries) {
+        self.graph = graph
     }
 }

@@ -78,6 +78,16 @@ enum Format {
             ? "\(Int(gigabits.rounded())) Gbit/s" : String(format: "%.1f Gbit/s", gigabits)
     }
 
+    /// "1,000", with this Mac's thousands separator
+    static func count(_ value: Int) -> String {
+        NumberFormatter.localizedString(from: NSNumber(value: value), number: .decimal)
+    }
+
+    /// "640 mW", "1.2 W"
+    static func power(milliwatts: Double) -> String {
+        milliwatts >= 999.5 ? String(format: "%.1f W", milliwatts / 1000) : "\(Int(milliwatts.rounded())) mW"
+    }
+
     /// "3 days, 3 hours", "5 hours, 12 min", "42 min"
     static func duration(_ seconds: TimeInterval) -> String {
         let minutes = Int(max(0, seconds) / 60)

@@ -8,7 +8,7 @@ final class RAMPanelView: CardPanelView {
 
     init(module: MemoryModule) {
         self.module = module
-        super.init(height: 598)
+        super.init(height: 620)
         module.onAppsUpdated = { [weak self] in self?.needsDisplay = true }
     }
 
@@ -25,9 +25,10 @@ final class RAMPanelView: CardPanelView {
         let total = Double(memory.total)
         drawTitle("RAM", detail: "\(Format.memorySize(memory.total)) in this Mac")
 
-        // Card 1: the used dial and the four amounts.
+        // Card 1: the used dial, the four amounts, and pressure (moved here from the graph on
+        // 2026-12-07, when the graph began to show memory used).
         var y: CGFloat = 36
-        card(top: y, height: 216)
+        card(top: y, height: 238)
         drawDial(top: y + 10, value: Format.percent(Double(memory.used) / total), label: "Used",
                  sub: "\(Format.gigabytes(memory.used)) of \(Format.memorySize(memory.total))",
                  parts: [(Double(memory.app) / total, Palette.accent),
@@ -43,27 +44,26 @@ final class RAMPanelView: CardPanelView {
             PanelDrawing.text(amount.0, x: left + 15, y: rowY, font: PanelDrawing.smallFont, color: ink)
             PanelDrawing.text(Format.memory(amount.1), x: right, y: rowY, font: PanelDrawing.numberFont, color: ink, align: .right)
         }
+        let pressureDot = memory.pressureState == .critical ? Palette.red
+            : memory.pressureState == .warning ? Palette.amber : Palette.accent
+        PanelDrawing.labelValue("Pressure", "\(Format.percent(memory.pressure)) · \(memory.pressureState.rawValue)",
+                                left: left, right: right, y: y + 212, dot: pressureDot)
 
-        // Card 2: pressure over the last 10 minutes, with today's state on the right.
-        y += 216 + 8
+        // Card 2: memory used over the chosen time (the switch: 5 minutes to a day).
+        y += 238 + 8
         card(top: y, height: 84)
-        let headingTop = y + 10
-        drawHeading("Pressure, last 10 minutes", y: headingTop)
-        let stateWidth = PanelDrawing.text(memory.pressureState.rawValue, x: right, y: headingTop,
-                                           font: PanelDrawing.captionFont, color: ink2, align: .right)
-        if memory.pressureState != .normal {
-            PanelDrawing.dot(x: right - stateWidth - 12, centerY: headingTop + 7,
-                             color: memory.pressureState == .critical ? Palette.red : Palette.amber)
-        }
-        let chart = NSRect(x: left, y: headingTop + 20, width: contentWidth - 34, height: 44)
-        PanelDrawing.lineChart(module.pressureHistory.values, slots: module.pressureHistory.capacity, in: chart,
-                               color: Palette.accent, wash: Palette.wash, baseline: NSColor.separatorColor)
-        let pressures = module.pressureHistory.values
-        drawHover(over: chart, layout: .line, slots: module.pressureHistory.capacity, times: module.pressureHistory.times) { index in
-            "Pressure \(Format.percent(pressures[index]))"
-        }
-        PanelDrawing.text(Format.percent(memory.pressure), x: right, y: headingTop + 50,
+        drawHeading("Used", y: y + 10)
+        drawRangeSwitch(right: right, y: y + 8)
+        let range = GraphRange.current, now = GraphClock.now()
+        let points = module.graph.shown(range, now: now)
+        let chart = NSRect(x: left, y: y + 32, width: contentWidth - 34, height: 42)
+        let xs = PanelDrawing.timeLines(points, channels: [(0, Palette.accent)], range: range, now: now, in: chart,
+                                        wash: Palette.wash, baseline: .separatorColor)
+        PanelDrawing.text(Format.percent(Double(memory.used) / total), x: right, y: y + 58,
                           font: PanelDrawing.captionBold, color: ink, align: .right)
+        drawHover(over: chart, xs: xs, times: points.map(\.time)) { index in
+            "Used \(Format.percent(points[index].values[0]))"
+        }
 
         // Card 3: busiest apps by memory.
         y += 84 + 8

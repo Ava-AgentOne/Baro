@@ -23,7 +23,7 @@ final class CPUPanelView: CardPanelView {
     }
 
     private static func height(groups: Int) -> CGFloat {
-        36 + 158 + 8 + 84 + 8 + coresHeight(groups) + 8 + 154 + 8 + 58 + 10
+        36 + 158 + 8 + 104 + 8 + coresHeight(groups) + 8 + 154 + 8 + 58 + 10
     }
 
     override func drawContent() {
@@ -40,27 +40,31 @@ final class CPUPanelView: CardPanelView {
                  parts: [(module.user, Palette.accent), (module.system, Palette.second)])
         drawTemperature(module.temperature, y: y + 128)
 
-        // Card 2: user and system over the last 2 minutes.
+        // Card 2: user and system over the chosen time (the switch: 5 minutes to a day).
         y += 158 + 8
-        card(top: y, height: 84)
-        drawHeading("Last 2 minutes", y: y + 10)
-        let systemWidth = PanelDrawing.text("System", x: right, y: y + 10, font: PanelDrawing.captionFont, color: ink2, align: .right)
-        PanelDrawing.dot(x: right - systemWidth - 12, centerY: y + 17, color: Palette.second)
-        let userRight = right - systemWidth - 20
-        let userWidth = PanelDrawing.text("User", x: userRight, y: y + 10, font: PanelDrawing.captionFont, color: ink2, align: .right)
-        PanelDrawing.dot(x: userRight - userWidth - 12, centerY: y + 17, color: Palette.accent)
-        let chart = NSRect(x: left, y: y + 30, width: contentWidth, height: 44)
-        PanelDrawing.lines([(module.userHistory.values, Palette.accent), (module.systemHistory.values, Palette.second)],
-                           slots: module.userHistory.capacity, in: chart,
-                           wash: Palette.wash, baseline: .separatorColor)
-        let user = module.userHistory.values, system = module.systemHistory.values
-        drawHover(over: chart, layout: .line, slots: module.userHistory.capacity, times: module.userHistory.times) { index in
-            "User \(Format.percent(user[index])) · System \(Format.percent(index < system.count ? system[index] : 0))"
+        card(top: y, height: 104)
+        drawHeading("Use", y: y + 10)
+        drawRangeSwitch(right: right, y: y + 8)
+        let range = GraphRange.current, now = GraphClock.now()
+        let points = module.graph.shown(range, now: now)
+        let chart = NSRect(x: left, y: y + 32, width: contentWidth, height: 44)
+        let xs = PanelDrawing.timeLines(points, channels: [(0, Palette.accent), (1, Palette.second)], range: range, now: now,
+                                        in: chart, wash: Palette.wash, baseline: .separatorColor)
+        PanelDrawing.dot(x: left, centerY: y + 90, color: Palette.accent)
+        let userWidth = PanelDrawing.text("User \(Format.percent(module.user))", x: left + 12, y: y + 83,
+                                          font: PanelDrawing.captionFont, color: ink2)
+        PanelDrawing.dot(x: left + 12 + userWidth + 14, centerY: y + 90, color: Palette.second)
+        PanelDrawing.text("System \(Format.percent(module.system))", x: left + 12 + userWidth + 26, y: y + 83,
+                          font: PanelDrawing.captionFont, color: ink2)
+        // The label goes below the graph, over the legend, so the switch stays in sight.
+        drawHover(over: chart, xs: xs, times: points.map(\.time), labelBelow: true) { index in
+            let values = points[index].values
+            return "User \(Format.percent(values[0])) · System \(Format.percent(values.count > 1 ? values[1] : 0))"
         }
 
         // Card 3: every core, by group, each bar coloured by its own use (like the core-bars icon;
         // until 2026-12-05 both took the CPU temperature's colour and stayed orange).
-        y += 84 + 8
+        y += 104 + 8
         let coresHeight = Self.coresHeight(groupCount)
         card(top: y, height: coresHeight)
         for (index, cores) in module.coresByGroup.enumerated() {

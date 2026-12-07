@@ -16,7 +16,9 @@ release updated this Mac from GitHub into /Applications (about 2 s, same code ha
 zip); 0.8.1 moved it to the new key. Next: whatever he asks (DEV-LOG roadmap); he backs up the
 new key himself. 0.9.0 (2026-12-07) adds the Network reading (pictures approved: speeds in the
 menu bar, his pick B) and readings on hover in every panel graph: RELEASED to everyone the same
-day (test release first, which updated this Mac; then promoted on his word).** Roadmap and history: `DEV-LOG.md`. `README.md` is the public page for people who use Baro
+day (test release first, which updated this Mac; then promoted on his word). 0.10.0 (built
+2026-12-07, installed here, not committed or released): the Battery reading, a 5m/1h/12h/1d switch
+on every graph but the SSD's with a day of readings saved, and the RAM graph showing memory used.** Roadmap and history: `DEV-LOG.md`. `README.md` is the public page for people who use Baro
 (plain language, no phases; its pictures come from `Scripts/readme-pictures.swift`, into `docs/`).
 
 **Target Macs:** the current MacBook Pro (Apple M5 Pro, Mac17,8, 6 Super + 12
@@ -100,14 +102,16 @@ Baro/
     App/        main.swift, AppDelegate, StatusItemController (icon), MenuController, SelfTest,
                 Settings (+ LoginItem), SettingsWindow (SwiftUI)
     Core/       TelemetryModule (+ RowSummary, SampleLevel), ModuleRegistry, Sampler,
-                History (readings with their times), HardwareProfile
+                History (readings with their times), GraphSeries (+ GraphRange, GraphClock,
+                HistoryStore: a day of readings per graph, saved to graphs.json), HardwareProfile
     Hardware/   Sysctl, HostCPU (per-core ticks), HostMemory (VM stats, pressure, swap),
                 DiskSpace, DiskActivity (+ SystemLoad), GPUStats, SMC + Temperatures, CoreLayout,
                 CPUFrequency (IOReport + pmgr speed-step tables), SSDHealth (NVMe SMART log),
                 ProcessList (+ AppIcons; CPU, memory and per-app disk use), NetworkInterfaces
                 (byte counters, the connection in use, Wi-Fi details), NetworkDetails (each app's
-                network use via `nettop`, and the Wi-Fi, off the main thread)
-    Modules/    CPU/, Memory/, Storage/, GPU/, Network/: one module and its panel view each
+                network use via `nettop`, and the Wi-Fi, off the main thread), BatterySensor
+                (AppleSmartBattery), EnergyList (each app's energy, `ri_energy_nj`)
+    Modules/    CPU/, Memory/, Storage/, GPU/, Network/, Battery/: one module and its panel view each
     Update/     UpdateFeed (latest.json, version order), Updater (check, download, verify,
                 swap), UpdateWindow (the window, SwiftUI)
     UI/         Format, Palette (validated colours), IconRenderer (styles B and D, network speeds),
@@ -207,6 +211,13 @@ Baro's own checks (2026-12-05). Re-check each on the Mac Studio.
   interface table) returns the 512-byte NVMe log without admin rights: byte 5 = percentage
   used (health = 100 − it), byte 3 = spare %, 16-byte counters from byte 32 (data units of
   512,000 bytes).
+- Battery (2026-12-07): `AppleSmartBattery` gives, without admin rights, CurrentCapacity, IsCharging,
+  ExternalConnected, FullyCharged, AvgTimeToFull/Empty (65535 = not known), CycleCount,
+  DesignCycleCount9C (1,000), MaxCapacity (percent of new), BatteryData › DesignCapacity (8,579 mAh),
+  AdapterDetails › Watts, and PowerTelemetryData (SystemLoad: the whole Mac's mW; SystemPowerIn: from
+  the charger). Voltage × InstantAmperage gives the battery's own watts (negative amounts arrive as
+  huge unsigned numbers: read them as Int64). Its temperature comes from the SMC's `TB*` sensors.
+  Each process's processor energy is `proc_pid_rusage` v6 `ri_energy_nj` (own processes only).
 - Network (2026-12-07):
   - Byte counters reach normal apps only 32 bits wide (sysctl NET_RT_IFLIST2, as Mac Status
     found), and in steps of 1–4 KB. A speed is the difference of two reads, masked to 32 bits;
@@ -332,13 +343,17 @@ Baro's own checks (2026-12-05). Re-check each on the Mac Studio.
   - RAM: used (app + wired + compressed) of total, memory pressure; bar colour by pressure
   - SSD: used %, free of total (decimal GB like Finder), temperature
   - GPU: utilization, temperature, memory in use
+  - Battery (0.10.0, MacBooks only): the charge, then "Charging · 2:59 to full", "On battery · 4:35
+    left", "Charged" or "Not charging"; its icon shows the charge (a bolt while charging) and the icon
+    and bar are green on the charger, blue on battery, red from 20% down (his pick; `RowSummary`'s
+    `icon`, `iconColor`, `barColor`).
   - Network (SF Symbol `network`): download speed, then upload and the connection's kind; the bar is
     the share of the link speed in use. Its longer name pushes its own detail line right
     (`MenuRowView`).
 - RAM side panel, 240 pt wide (made thinner on request 2026-12-05), each section on a
-  raised card (`PanelDrawing.card`, 92% solid via `cardOpacity`): the used dial with the four amounts, 10-minute
-  pressure line with its state, six busiest apps with icons (helpers grouped), swap.
-  Pressure no longer has a dial of its own.
+  raised card (`PanelDrawing.card`, 92% solid via `cardOpacity`): the used dial with the four amounts and
+  pressure with its state (0.10.0), a graph of memory used (until 0.10.0 a 10-minute pressure line),
+  six busiest apps with icons (helpers grouped), swap. Pressure no longer has a dial of its own.
 - CPU side panel: usage dial (user/system), temperature, 2-minute user/system graph (one point per 2 s of real time), cores by
   group, each bar coloured by its use, with each group's use and speed, five busiest apps (share
   of one core), load and uptime.
@@ -352,11 +367,25 @@ Baro's own checks (2026-12-05). Re-check each on the Mac Studio.
   rate; a cable: its speed; then address and VPN), five busiest apps by network (`nettop`, about
   every 3 s). Its height follows the connection's lines, set each time the menu opens
   (`CardPanelView.fitToContent`).
+- Graph ranges (0.10.0, on request; pictures `Design/battery/`): every graph but the SSD's has a
+  switch, 5m · 1h · 12h · 1d (`CardPanelView.drawRangeSwitch`), one choice for all, kept in `graphRange`
+  (5 minutes at first). Each graph's readings live in a `GraphSeries`: per range 60 averaged steps (5 s,
+  1 min, 12 min, 24 min), up to a day, placed by time (`PanelDrawing.timeLines`, `timeMirroredBars`),
+  with gaps where the Mac slept. `HistoryStore` saves them to Application Support/<bundle id>/
+  graphs.json every 5 minutes and when Baro quits, so restarts and updates keep them. A click on the
+  switch arrives as a mouse-down or, since a menu may not pass clicks to a view in a disabled item,
+  through the panel's own look at the mouse button (`followPointer`, 30 times a second while open).
+  He confirmed in the real menu that clicking the switch and hovering both work (2026-12-07).
+- Battery side panel (0.10.0; pictures `Design/battery/`): charge dial in the state's colour with what
+  it is doing and the time left, battery temperature, the charge over the chosen range, power (from
+  the charger of its rating, what the Mac uses, into or from the battery), health (maximum capacity,
+  cycles of the design's, Normal or Service recommended below 80%), and the five apps using the
+  most energy (`EnergyList`, every 3 s while open). Hidden on a Mac without a battery.
 - Every panel's graph answers the pointer (2026-12-07, on request): a thin line marks the reading
   under it and a solid label shows its value and time ("User 19% · System 6%", "9:39:30 AM"),
   above the graph (below it in the Network panel). `CardPanelView.drawHover`; each `History` point
-  keeps its time. Besides tracking-area mouse moves, an open panel looks where the pointer is ten
-  times a second (`panelDidOpen`/`panelDidClose`), since a menu may not pass mouse moves to a
+  keeps its time. Besides tracking-area mouse moves, an open panel looks where the pointer is 30
+  times a second (10 until 0.10.0) (`panelDidOpen`/`panelDidClose`), since a menu may not pass mouse moves to a
   view in a disabled item. `--render` draws each panel hovered too (`*-hover-*.png`).
 - Side panels and the main menu paint their own 97% solid background
   (`PanelDrawing.panelOpacity`) because the macOS 27 light-mode menu glass shows the
@@ -369,8 +398,8 @@ Baro's own checks (2026-12-05). Re-check each on the Mac Studio.
   `MenuController.removeEdgeSpacing`.
 - Background reads with the menu closed: CPU at the refresh speed (icon), disk counters, GPU and
   network counters every 4 s (network every 2 s on links of 5 Gbit/s or more, and at the refresh
-  speed while its speeds are in the menu bar), RAM pressure every 15 s. App lists only while a
-  panel is open.
+  speed while its speeds are in the menu bar), memory every 5 s and the battery's charge every 15 s
+  (0.10.0, for the graphs; until then RAM pressure every 15 s). App lists only while a panel is open.
 - Updates (0.8.0, Phase 5; pictures `Design/updates/`):
   - **Checks:** a check 60 s after launch, then every 6 h (1 h after a failed one), unless the
     setting is off. A newer version adds `UpdateBannerView` under the menu's header, and the

@@ -20,9 +20,8 @@ final class NetworkModule: TelemetryModule {
     /// Bytes per second over the last reading.
     private(set) var downRate = 0.0
     private(set) var upRate = 0.0
-    /// One point every 4 seconds over the last 2 minutes.
-    private(set) var downHistory = History(capacity: 30)
-    private(set) var upHistory = History(capacity: 30)
+    /// Download and upload for the panel's graph, up to a day, saved across restarts.
+    var graph = HistoryStore.shared.series("network", channels: 2)
     private(set) var connection: NetworkConnection?
     /// The apps using the network and the Wi-Fi's details; read only while the panel is open.
     let details = NetworkDetails()
@@ -38,7 +37,6 @@ final class NetworkModule: TelemetryModule {
     private var totalReceived: UInt64 = 0
     private var totalSent: UInt64 = 0
     private var hasRate = false
-    private var historyStart: (received: UInt64, sent: UInt64, time: Date)?
     private var showingSample = false
 
     init() {
@@ -82,20 +80,10 @@ final class NetworkModule: TelemetryModule {
                 downRate = Double(received) / seconds
                 upRate = Double(sent) / seconds
                 hasRate = true
+                graph.add([downRate, upRate], at: now)
             }
         }
         last = (readings, now)
-
-        if let start = historyStart {
-            let seconds = now.timeIntervalSince(start.time)
-            if seconds >= 3.9 {
-                downHistory.append(Double(totalReceived &- start.received) / seconds)
-                upHistory.append(Double(totalSent &- start.sent) / seconds)
-                historyStart = (totalReceived, totalSent, now)
-            }
-        } else {
-            historyStart = (totalReceived, totalSent, now)
-        }
 
         // Which connection is in use: every 3 s while the menu is open, every 15 s otherwise.
         let connectionAge = now.timeIntervalSince(lastConnectionRead)
@@ -127,17 +115,12 @@ final class NetworkModule: TelemetryModule {
 extension NetworkModule {
     /// `--render` only: made-up readings in place of this Mac's (its address, its apps), since
     /// the pictures are published. Live reading stops for this copy of the module.
-    func showSample(down: [Double], up: [Double], connection: NetworkConnection, wifi: WiFiDetails?, apps: [AppUsage],
-                    endingAt end: Date = Date()) {
+    func showSample(graph: GraphSeries, down: Double, up: Double, connection: NetworkConnection, wifi: WiFiDetails?,
+                    apps: [AppUsage]) {
         showingSample = true
-        var time = end.addingTimeInterval(-4 * Double(down.count))
-        for (down, up) in zip(down, up) {
-            downHistory.append(down, at: time)
-            upHistory.append(up, at: time)
-            time += 4
-        }
-        downRate = down.last ?? 0
-        upRate = up.last ?? 0
+        self.graph = graph
+        downRate = down
+        upRate = up
         hasRate = true
         self.connection = connection
         details.showSample(apps, wifi: wifi)

@@ -8,6 +8,7 @@ enum ModuleRegistry {
             StorageModule(temperatures: temperatures),
             GPUModule(profile: profile, temperatures: temperatures),
             NetworkModule(),
+            BatteryModule(temperatures: temperatures),
         ]
         return all.filter { $0.isAvailable }
     }

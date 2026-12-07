@@ -244,6 +244,100 @@ enum PanelDrawing {
         }
     }
 
+    // MARK: Graphs placed by time (the range switch, 2026-12-07)
+
+    /// Where a reading's time falls across a graph showing `range` up to `now`.
+    static func timeX(_ time: Date, range: GraphRange, now: Date, in rect: NSRect) -> CGFloat {
+        let fraction = 1 - now.timeIntervalSince(time) / range.seconds
+        return rect.minX + CGFloat(min(1, max(0, fraction))) * rect.width
+    }
+
+    /// Readings missing for longer than this are a gap (the Mac was asleep), not a slope.
+    static func isGap(_ earlier: Date, _ later: Date, range: GraphRange) -> Bool {
+        later.timeIntervalSince(earlier) > max(range.step * 2.5, 30)
+    }
+
+    /// Lines on a 0–1 scale, each reading placed by its time, broken where readings are missing;
+    /// a wash under the first and a dot on its newest reading. Returns each reading's x (hover).
+    @discardableResult
+    static func timeLines(_ points: [GraphSeries.Point], channels: [(index: Int, color: NSColor)], range: GraphRange,
+                          now: Date, in rect: NSRect, wash: NSColor, baseline: NSColor) -> [CGFloat] {
+        baseline.setFill()
+        NSRect(x: rect.minX, y: rect.maxY - 0.5, width: rect.width, height: 1).fill()
+        let inner = rect.insetBy(dx: 5, dy: 4)
+        let xs = points.map { timeX($0.time, range: range, now: now, in: inner) }
+        for (number, channel) in channels.enumerated() {
+            var runs: [[NSPoint]] = [], run: [NSPoint] = []
+            for (index, point) in points.enumerated() where channel.index < point.values.count {
+                if index > 0, isGap(points[index - 1].time, point.time, range: range), !run.isEmpty {
+                    runs.append(run)
+                    run = []
+                }
+                let value = CGFloat(min(1, max(0, point.values[channel.index])))
+                run.append(NSPoint(x: xs[index], y: inner.maxY - value * inner.height))
+            }
+            if !run.isEmpty { runs.append(run) }
+            for run in runs {
+                if number == 0, run.count > 1 {
+                    let area = NSBezierPath()
+                    area.move(to: NSPoint(x: run[0].x, y: inner.maxY))
+                    run.forEach { area.line(to: $0) }
+                    area.line(to: NSPoint(x: run[run.count - 1].x, y: inner.maxY))
+                    area.close()
+                    wash.setFill()
+                    area.fill()
+                }
+                let path = NSBezierPath()
+                path.move(to: run[0])
+                run.dropFirst().forEach { path.line(to: $0) }
+                if run.count == 1 { path.line(to: NSPoint(x: run[0].x + 0.5, y: run[0].y)) }
+                path.lineWidth = 2
+                path.lineJoinStyle = .round
+                path.lineCapStyle = .round
+                channel.color.setStroke()
+                path.stroke()
+            }
+            if let last = runs.last?.last {
+                channel.color.setFill()
+                NSBezierPath(ovalIn: NSRect(x: last.x - 3.5, y: last.y - 3.5, width: 7, height: 7)).fill()
+            }
+        }
+        return xs
+    }
+
+    /// Two channels as bars from a middle line (the first up, the second down), each placed by its
+    /// time; the scale fits the busiest moment shown, never less than `floor`. Returns each bar's
+    /// middle (hover).
+    @discardableResult
+    static func timeMirroredBars(_ points: [GraphSeries.Point], range: GraphRange, now: Date, in rect: NSRect,
+                                 upColor: NSColor, downColor: NSColor, middle: NSColor, floor: Double) -> [CGFloat] {
+        let ups = points.map { $0.values.first ?? 0 }, downs = points.map { $0.values.count > 1 ? $0.values[1] : 0 }
+        let scale = max(floor, (ups + downs).max() ?? 0)
+        let half = rect.height / 2 - 1
+        middle.setFill()
+        NSRect(x: rect.minX, y: rect.midY - 0.5, width: rect.width, height: 1).fill()
+        let slot = rect.width / 60
+        let barWidth = max(1, slot - 1.5)
+        var xs: [CGFloat] = []
+        for (index, point) in points.enumerated() {
+            let x = max(rect.minX + barWidth / 2, timeX(point.time, range: range, now: now, in: rect) - slot / 2)
+            xs.append(x)
+            let upHeight = CGFloat(ups[index] / scale) * half
+            let downHeight = CGFloat(downs[index] / scale) * half
+            if upHeight >= 0.5 {
+                upColor.setFill()
+                NSBezierPath(roundedRect: NSRect(x: x - barWidth / 2, y: rect.midY - 1 - upHeight, width: barWidth, height: upHeight),
+                             xRadius: 1, yRadius: 1).fill()
+            }
+            if downHeight >= 0.5 {
+                downColor.setFill()
+                NSBezierPath(roundedRect: NSRect(x: x - barWidth / 2, y: rect.midY + 1, width: barWidth, height: downHeight),
+                             xRadius: 1, yRadius: 1).fill()
+            }
+        }
+        return xs
+    }
+
     /// Reads go up from the middle line, writes go down; newest on the right. The scale
     /// fits the busiest moment shown, but never less than `floor` so a quiet disk looks quiet.
     static func mirroredBars(up: [Double], down: [Double], slots: Int, in rect: NSRect,
