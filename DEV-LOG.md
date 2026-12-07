@@ -1340,3 +1340,22 @@ pointer's reading and time show on the graphs.
 
 **Committed and pushed** on his word ("Yes, commit and push"): 0.10.0 is on GitHub's `main`, not
 released (no test release yet; friends' copies are offered nothing).
+
+## 2026-12-07 — 0.10.0: the README, then the test release
+
+**Request:** "Yes, prepare it": update the README and make a 0.10.0 test release.
+
+**README:**
+
+- **Text:** Battery is now in the tagline, the introduction and the features (its panel, in the
+  state's colours), and so are the graph ranges ("Look back up to a day"). The memory panel's line
+  now says memory used over time.
+- **The main picture:** the six-row menu with the green Battery row, and the CPU panel with the
+  switch and the pointer's reading.
+- **The panels picture:** two rows, memory, SSD and GPU over network and battery (drawn by
+  `Scripts/readme-pictures.swift`).
+
+**Checked:** `Scripts/test-update.sh`: 19 passed. Every picture was looked at; nothing personal in
+them.
+
+**Then:** committed and pushed, then `./release.sh test 0.10.0`.

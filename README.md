@@ -6,7 +6,7 @@
 
 <p align="center">
   A small system monitor that lives in your Mac's menu bar.<br>
-  CPU, memory, SSD, GPU and network at a glance, with a detailed panel for each.
+  CPU, memory, SSD, GPU, network and battery at a glance, with a detailed panel for each.
 </p>
 
 <p align="center">
@@ -30,28 +30,35 @@
 
 Baro shows how hard your Mac is working, right in the menu bar. Its icon is a small live graph
 that rises and falls with the CPU, and it can show your network speed beside it. Click it to see
-the CPU, memory, SSD, GPU and network, each with its live number, then rest the pointer on any of
-them for the details.
+the CPU, memory, SSD, GPU, network and, on a MacBook, the battery, each with its live number, then
+rest the pointer on any of them for the details.
 
 ## Features
 
 - **Live in the menu bar.** A moving graph of CPU use, or one bar for each core. Blue when calm,
   amber when busy (70% and up), red near the limit (90% and up). Your upload and download speed
   can sit beside it.
-- **Everything in one click.** Your Mac's model and chip, then CPU, memory, SSD, GPU and network,
-  each with its number, a short line of details (temperature, speed, free space, connection) and
-  a bar.
+- **Everything in one click.** Your Mac's model and chip, then CPU, memory, SSD, GPU, network and
+  battery, each with its number, a short line of details (temperature, speed, free space,
+  connection, time left) and a bar.
 - **A panel for each.** Rest the pointer on a row and its panel opens beside the menu:
   - **CPU:** use by apps and by the system, temperature, the last 2 minutes, every core by group
     with its speed, the busiest apps, load and uptime.
-  - **Memory:** what the memory is used for, memory pressure over the last 10 minutes, the busiest
-    apps and swap.
+  - **Memory:** what the memory is used for and the memory pressure, memory used over time, the
+    busiest apps and swap.
   - **SSD:** used and free space, temperature, the drive's own health report and how much has been
     written to it, reading and writing over the last 2 minutes, and the apps using the disk.
   - **GPU:** use and its 2-minute average, temperature, the last 2 minutes and memory in use.
   - **Network:** download and upload speed now and over the last 2 minutes, your connection (on
     Wi-Fi its standard, band, signal and speed; on a cable its speed; your address on the network
     and whether a VPN is on) and the apps using the network most.
+  - **Battery** (MacBooks): the charge and the time left, green on the charger, blue on battery
+    and red from 20% down; the battery's temperature, the charge over time, where the power goes
+    (from the charger, what the Mac uses, into or out of the battery), its health and cycles, and
+    the apps using the most energy.
+- **Look back up to a day.** Every graph but the SSD's has a switch: 5 minutes, 1 hour, 12 hours
+  or a day. Baro keeps a day of readings, even when it restarts or updates; a gap in a graph is a
+  time your Mac was asleep.
 - **Any moment in the graphs.** Rest the pointer on a graph in any panel to see the reading at
   that moment and its time.
 - **Made for Apple Silicon.** Baro asks your Mac what it has (chip, core groups and their names,
@@ -69,10 +76,10 @@ them for the details.
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/panels-dark.png">
-    <img src="docs/panels-light.png" width="1116" alt="The memory, SSD, GPU and network panels side by side">
+    <img src="docs/panels-light.png" width="848" alt="The memory, SSD and GPU panels, and under them the network and battery panels">
   </picture>
   <br>
-  <sub>The memory, SSD, GPU and network panels. The CPU panel is in the picture at the top.</sub>
+  <sub>The memory, SSD, GPU, network and battery panels. The CPU panel is in the picture at the top.</sub>
 </p>
 
 ## The menu bar icon
