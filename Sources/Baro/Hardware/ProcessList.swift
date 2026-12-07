@@ -11,6 +11,8 @@ struct AppUsage {
     var cpu: Double           // share of one core, 0...n
     var diskRead: Double      // bytes per second
     var diskWrite: Double     // bytes per second
+    var networkIn: Double = 0 // bytes per second, received (the Network panel)
+    var networkOut: Double = 0 // bytes per second, sent
 }
 
 /// The busiest apps, from `/bin/ps`. `ps` is the only way a normal app sees root-owned
@@ -133,8 +135,9 @@ final class ProcessList {
     }
 
     /// The app a process belongs to: its own .app, or the app responsible for it
-    /// (Safari for its web pages), or a plain name for system processes.
-    private static func identify(pid: Int32, command: String) -> (name: String, bundle: String?) {
+    /// (Safari for its web pages), or a plain name for system processes. Also used for the
+    /// Network panel's apps (`NetworkDetails`).
+    static func identify(pid: Int32, command: String) -> (name: String, bundle: String?) {
         if let bundle = appBundle(of: pid) ?? responsiblePID(pid).flatMap(appBundle(of:)) {
             return (displayName(ofBundle: bundle), bundle)
         }
@@ -195,6 +198,9 @@ final class ProcessList {
         "photoanalysisd": "Photos analysis", "mediaanalysisd": "Photos analysis",
         "softwareupdated": "Software Update",
         "bird": "iCloud Drive", "cloudd": "iCloud",
+        "mDNSResponder": "Name lookups (mDNSResponder)",
+        "nsurlsessiond": "Background downloads",
+        "apsd": "Notifications (apsd)",
     ]
 }
 

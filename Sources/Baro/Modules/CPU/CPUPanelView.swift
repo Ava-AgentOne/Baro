@@ -49,10 +49,14 @@ final class CPUPanelView: CardPanelView {
         let userRight = right - systemWidth - 20
         let userWidth = PanelDrawing.text("User", x: userRight, y: y + 10, font: PanelDrawing.captionFont, color: ink2, align: .right)
         PanelDrawing.dot(x: userRight - userWidth - 12, centerY: y + 17, color: Palette.accent)
+        let chart = NSRect(x: left, y: y + 30, width: contentWidth, height: 44)
         PanelDrawing.lines([(module.userHistory.values, Palette.accent), (module.systemHistory.values, Palette.second)],
-                           slots: module.userHistory.capacity,
-                           in: NSRect(x: left, y: y + 30, width: contentWidth, height: 44),
+                           slots: module.userHistory.capacity, in: chart,
                            wash: Palette.wash, baseline: .separatorColor)
+        let user = module.userHistory.values, system = module.systemHistory.values
+        drawHover(over: chart, layout: .line, slots: module.userHistory.capacity, times: module.userHistory.times) { index in
+            "User \(Format.percent(user[index])) · System \(Format.percent(index < system.count ? system[index] : 0))"
+        }
 
         // Card 3: every core, by group, each bar coloured by its own use (like the core-bars icon;
         // until 2026-12-05 both took the CPU temperature's colour and stayed orange).

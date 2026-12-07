@@ -18,10 +18,17 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let modules = ModuleRegistry.makeModules(profile: profile, temperatures: temperatures)
         guard let cpu = modules.compactMap({ $0 as? CPUModule }).first else { return }
 
+        let network = modules.compactMap { $0 as? NetworkModule }.first
         let menuController = MenuController(profile: profile, modules: modules)
-        let statusItem = StatusItemController(cpu: cpu, menu: menuController.menu)
-        // Both icon styles (moving graph, core bars) only need the CPU while the menu is closed.
-        let sampler = Sampler(modules: modules, iconModules: [cpu])
+        let statusItem = StatusItemController(cpu: cpu, network: network, menu: menuController.menu)
+        // Both icon styles (moving graph, core bars) only need the CPU while the menu is closed;
+        // the network speeds, when switched on, need the network module too.
+        let iconModules: () -> [TelemetryModule] = {
+            var list: [TelemetryModule] = [cpu]
+            if Settings.networkInMenuBar, let network { list.append(network) }
+            return list
+        }
+        let sampler = Sampler(modules: modules, iconModules: iconModules())
 
         menuController.onOpen = { [weak sampler] in sampler?.setLevel(.menu) }
         menuController.onClose = { [weak sampler] in sampler?.setLevel(.icon) }
@@ -42,6 +49,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         // light/dark choice in the Settings window, the menu and the side panels.
         defaultsObserver = NotificationCenter.default.addObserver(forName: UserDefaults.didChangeNotification,
                                                                   object: nil, queue: .main) { [weak statusItem, weak menuController, weak sampler, weak updater] _ in
+            sampler?.setIconModules(iconModules())   // network speeds switched on or off
             statusItem?.refresh()
             Settings.applyAppearance()
             menuController?.applyAppearance()

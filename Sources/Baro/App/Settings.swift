@@ -8,6 +8,7 @@ enum Settings {
         static let iconStyle = "iconStyle"              // "graph" or "cores"
         static let plainIcon = "plainIcon"              // Bool: black/white like Apple's icons
         static let refreshInterval = "refreshInterval"  // seconds between icon updates
+        static let networkInMenuBar = "networkInMenuBar" // Bool: upload and download speeds beside the icon
         static let appearance = "appearance"            // "auto", "light" or "dark"
         static let checkForUpdates = "checkForUpdates"  // Bool: look for new versions (on unless switched off)
         static let lastUpdateCheck = "lastUpdateCheck"  // Date of the last check that worked
@@ -24,6 +25,11 @@ enum Settings {
     static var refreshInterval: TimeInterval {
         let value = UserDefaults.standard.double(forKey: Key.refreshInterval)
         return [1, 2, 5].contains(value) ? value : 1
+    }
+
+    /// Whether the network speeds show in the menu bar, beside the icon. Off at first.
+    static var networkInMenuBar: Bool {
+        UserDefaults.standard.bool(forKey: Key.networkInMenuBar)
     }
 
     /// The look chosen for the menu, side panels and Settings window; nil follows macOS.

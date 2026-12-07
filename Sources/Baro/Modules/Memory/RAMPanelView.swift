@@ -55,9 +55,13 @@ final class RAMPanelView: CardPanelView {
             PanelDrawing.dot(x: right - stateWidth - 12, centerY: headingTop + 7,
                              color: memory.pressureState == .critical ? Palette.red : Palette.amber)
         }
-        PanelDrawing.lineChart(module.pressureHistory.values, slots: module.pressureHistory.capacity,
-                               in: NSRect(x: left, y: headingTop + 20, width: contentWidth - 34, height: 44),
+        let chart = NSRect(x: left, y: headingTop + 20, width: contentWidth - 34, height: 44)
+        PanelDrawing.lineChart(module.pressureHistory.values, slots: module.pressureHistory.capacity, in: chart,
                                color: Palette.accent, wash: Palette.wash, baseline: NSColor.separatorColor)
+        let pressures = module.pressureHistory.values
+        drawHover(over: chart, layout: .line, slots: module.pressureHistory.capacity, times: module.pressureHistory.times) { index in
+            "Pressure \(Format.percent(pressures[index]))"
+        }
         PanelDrawing.text(Format.percent(memory.pressure), x: right, y: headingTop + 50,
                           font: PanelDrawing.captionBold, color: ink, align: .right)
 

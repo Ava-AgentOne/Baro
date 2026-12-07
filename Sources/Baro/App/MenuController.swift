@@ -161,9 +161,11 @@ final class MenuController: NSObject, NSMenuDelegate {
             isOpen = true
             onOpen?()      // reads every module straight away
             refreshRows()
+            for row in rows { (row.panelView as? CardPanelView)?.fitToContent() }
         } else if let row = rows.first(where: { $0.panelMenu === menu }) {
             openPanelID = row.module.id
             onPanelChange?(row.module.id)
+            (row.panelView as? CardPanelView)?.panelDidOpen()
             row.panelView?.needsDisplay = true
         }
     }
@@ -173,9 +175,10 @@ final class MenuController: NSObject, NSMenuDelegate {
             isOpen = false
             openPanelID = nil
             onClose?()
-        } else if rows.contains(where: { $0.panelMenu === menu }) {
+        } else if let row = rows.first(where: { $0.panelMenu === menu }) {
             openPanelID = nil
             onPanelChange?(nil)
+            (row.panelView as? CardPanelView)?.panelDidClose()
         }
     }
 

@@ -74,13 +74,15 @@ final class MenuRowView: NSView {
         value.draw(at: NSPoint(x: valueX, y: 6))
 
         // The name.
-        NSAttributedString(string: title, attributes: [
+        let name = NSAttributedString(string: title, attributes: [
             .font: NSFont.systemFont(ofSize: 13, weight: .semibold),
             .foregroundColor: ink,
-        ]).draw(at: NSPoint(x: left, y: 6))
+        ])
+        name.draw(at: NSPoint(x: left, y: 6))
 
-        // The detail line, cut short with "…" if it would run into the number.
-        let detailX = left + 42
+        // The detail line, cut short with "…" if it would run into the number. It starts 42
+        // points after the short names (CPU, RAM…); a longer name (Network) pushes it further.
+        let detailX = max(left + 42, left + ceil(name.size().width) + 8)
         let style = NSMutableParagraphStyle()
         style.lineBreakMode = .byTruncatingTail
         NSAttributedString(string: summary.detail, attributes: [

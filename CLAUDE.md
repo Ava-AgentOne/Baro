@@ -14,7 +14,8 @@ old one deleted the same day with `forget-previous-key`, on his OK), and 0.8.1 c
 with the old key so 0.8.0 copies install it (DEV-LOG, last entry). Before each promotion the TEST
 release updated this Mac from GitHub into /Applications (about 2 s, same code hash as GitHub's
 zip); 0.8.1 moved it to the new key. Next: whatever he asks (DEV-LOG roadmap); he backs up the
-new key himself.** Roadmap and history: `DEV-LOG.md`. `README.md` is the public page for people who use Baro
+new key himself. 0.9.0 (2026-12-07) adds the Network reading (pictures approved: speeds in the
+menu bar, his pick B); it is installed here, not released yet.** Roadmap and history: `DEV-LOG.md`. `README.md` is the public page for people who use Baro
 (plain language, no phases; its pictures come from `Scripts/readme-pictures.swift`, into `docs/`).
 
 **Target Macs:** the current MacBook Pro (Apple M5 Pro, Mac17,8, 6 Super + 12
@@ -69,6 +70,12 @@ The same build must run on both without code changes.
    tools don't see Baro's icon, and Accessibility isn't granted, so even "is the icon
    there?" needs one full-screen screenshot. Each full-screen check needs the
    owner to approve a prompt, and the app keeps running meanwhile (histories fill up).
+   **2026-12-07:** his Mac has two displays (switch with `switch_display`). Baro shows on the
+   external HP P224's menu bar; the built-in one is full (camera notch), and Baro's icon is
+   hidden there. Clicks in the menu bar opened no menu that day, not even the Apple menu, and
+   neither did opening the menu in code (`performClick`, `popUp`, tried and taken out again); a
+   macOS Screenshot overlay covered the built-in display at the time. So the menu and panels were
+   checked with `--render` only.
    Check drawing first without the screen: `build/Baro.app/Contents/MacOS/Baro
    --render <folder>` writes the RAM panel and both icon styles, light and dark, as PNGs.
 
@@ -92,15 +99,17 @@ Baro/
     App/        main.swift, AppDelegate, StatusItemController (icon), MenuController, SelfTest,
                 Settings (+ LoginItem), SettingsWindow (SwiftUI)
     Core/       TelemetryModule (+ RowSummary, SampleLevel), ModuleRegistry, Sampler,
-                History, HardwareProfile
+                History (readings with their times), HardwareProfile
     Hardware/   Sysctl, HostCPU (per-core ticks), HostMemory (VM stats, pressure, swap),
                 DiskSpace, DiskActivity (+ SystemLoad), GPUStats, SMC + Temperatures, CoreLayout,
                 CPUFrequency (IOReport + pmgr speed-step tables), SSDHealth (NVMe SMART log),
-                ProcessList (+ AppIcons; CPU, memory and per-app disk use)
-    Modules/    CPU/, Memory/, Storage/, GPU/: one module and its panel view each
+                ProcessList (+ AppIcons; CPU, memory and per-app disk use), NetworkInterfaces
+                (byte counters, the connection in use, Wi-Fi details), NetworkDetails (each app's
+                network use via `nettop`, and the Wi-Fi, off the main thread)
+    Modules/    CPU/, Memory/, Storage/, GPU/, Network/: one module and its panel view each
     Update/     UpdateFeed (latest.json, version order), Updater (check, download, verify,
                 swap), UpdateWindow (the window, SwiftUI)
-    UI/         Format, Palette (validated colours), IconRenderer (styles B and D),
+    UI/         Format, Palette (validated colours), IconRenderer (styles B and D, network speeds),
                 MenuRowView (+ MenuHeaderView), RowIcons (+ DrawnIcon), PanelDrawing (cards, dials, charts, bars, rows),
                 CardPanelView (the shared 240-pt panel frame), UpdateBannerView (the menu's update line)
   Design/       approved mockups
@@ -115,8 +124,9 @@ Baro/
   folder + one line in `ModuleRegistry`. No module knows about another.
 - **Sampler:** one `Timer` in `.common` run-loop mode (otherwise it freezes while the menu
   is open) that sleeps until the next reading is due (its fire date is moved after each
-  tick; every second while the menu is open). Menu closed: only the icon's modules (the CPU, for both styles) plus
-  background reads. Menu opens: every module is read at once, then each at its own
+  tick; every second while the menu is open). Menu closed: only the icon's modules (the CPU, for both styles;
+  the network too while its speeds are in the menu bar) plus background reads. An icon module is read at
+  the refresh speed, but never less often than its own background interval. Menu opens: every module is read at once, then each at its own
   interval (SSD every 15 s). The module whose panel is open is read at `.panel` level
   (RAM: the app list via `ps` about every 3 s, off the main thread).
 - **HardwareProfile is read at launch, never hard-coded:** product name from
@@ -144,7 +154,12 @@ Baro/
   full sensor sweeps only while a panel is open. v0.1.0 measured 0.81% of one core with the
   menu closed (DEV-LOG, Phase 2); v0.7.2 measured 0.57% settled (core bars, 2-s updates), v0.7.3 0.49% (wakes only when due),
   40 MB, leaks not growing (2026-12-05; the first two minutes after launch run higher); v0.8.0
-  with the updater the same 0.49%, 17 MB footprint before the menu was first opened.
+  with the updater the same 0.49%, 17 MB footprint before the menu was first opened; v0.8.1
+  (2026-12-07, 3 min beside iStat Menus 7.50) 0.57%, 1.5 mW, 44 MB, against iStat's 1.65%,
+  7.1 mW, about 200 MB while it showed only network speed and battery (DEV-LOG); v0.9.0 with the
+  Network reading 0.57% and 1.4 mW with its speeds off (no change), 0.88% and 2.7 mW with them in
+  the menu bar as a second item, 0.78% once drawn into the CPU icon's own item with the frames
+  (2026-12-07, 3 min, the menu closed throughout), 19 MB before the menu was first opened.
   Re-measure after adding any reader. Measure with `ps -o
   time=` over 60–90 s, not `%cpu`.
 
@@ -191,7 +206,20 @@ Baro's own checks (2026-12-05). Re-check each on the Mac Studio.
   interface table) returns the 512-byte NVMe log without admin rights: byte 5 = percentage
   used (health = 100 − it), byte 3 = spare %, 16-byte counters from byte 32 (data units of
   512,000 bytes).
-- Network byte counters reach normal apps only 32 bits wide (for a later Network module).
+- Network (2026-12-07):
+  - Byte counters reach normal apps only 32 bits wide (sysctl NET_RT_IFLIST2, as Mac Status
+    found), and in steps of 1–4 KB. A speed is the difference of two reads, masked to 32 bits;
+    Baro reads them at least every 4 s (every 2 s on links of 5 Gbit/s or more).
+  - A VPN (here `utun8`, the primary interface) shows its traffic again on the Wi-Fi: only the
+    interfaces macOS lists as Wi-Fi or Ethernet (`SCNetworkInterfaceCopyAll`) are counted. The
+    system's own `utun0`–`utun7` carry no IPv4 address; a VPN's does.
+  - `ifi_baudrate` gives the Wi-Fi's link rate (749 Mbit/s here) and a cable's speed. CoreWLAN's
+    Tx rate (286 to 1201 Mbit/s here, as the Wi-Fi menu shows) is a different figure.
+  - CoreWLAN gives signal, noise, Tx rate, channel, band and standard without permission (5–10 ms
+    a read). The network's name (SSID) and BSSID need Location permission: left out.
+  - `nettop -P -L 1 -J bytes_in,bytes_out -x -n` lists every process's bytes without admin rights
+    (about 10 ms). Foundation's `Process.waitUntilExit` then waits about 66 ms more, idle: one
+    refresh costs Baro about 2.6 ms of processor time.
 - Process names come from other programs: show them as plain text only.
 
 ## Decided in Phase 1 (2026-12-04)
@@ -271,7 +299,7 @@ Baro's own checks (2026-12-05). Re-check each on the Mac Studio.
 - Unknown chips: never crash and never show a wrong number; hide what can't be read.
   Sensor-table additions ship through the updater.
 
-## Capability inventory (v0.8.0, 2026-12-05)
+## Capability inventory (v0.9.0, 2026-12-07)
 
 - Name and look: **Baro** in Applications, with its own app icon (the panels' dial on a
   grey tile, made dark grey, then lighter twice, on request). Bundle id `com.avaagentone.baro`; until 2026-12-05 it was Barometer /
@@ -280,7 +308,21 @@ Baro's own checks (2026-12-05). Re-check each on the Mac Studio.
 - Menu bar icon, two styles (chosen in Settings): B, CPU use, one bar per update (16 bars; 16 s at the default speed) (blue, amber from 70%, red
   from 90%); D, one bar per core grouped Super then Performance, each coloured by
   its own core's use like B (until 2026-12-05: by the CPU temperature). Plain (template) mode behind `plainIcon`. The icon is only redrawn when it
-  would look different.
+  would look different. Since 2026-12-07 every part of the icon sits in a thin frame, on request
+  (`IconRenderer.drawFrame`, 22 pt tall around the 16-pt bars): first bright white, then, also on
+  request, iStat Menus' look, a 1-pt see-through grey line (`Palette.iconFrame`) with 2-pt corners on
+  whole pixels so it stays sharp on a 1× display; half-strength black or white in plain mode.
+- Network speeds in the menu bar (0.9.0; Settings › Menu bar › Network speeds, key
+  `networkInMenuBar`, off at first): upload over download in two small lines, each number in its
+  arrow's colour (orange up, blue down: his pick B plus his change), fixed width
+  (`Format.shortRate`, three digits at most), drawn into the CPU icon's own item, right of the bars
+  (`IconRenderer.side(by:_:plain:)`). As a second item (the first 0.9.0 build) macOS put it left of
+  the bars on one display and out of sight on the full built-in menu bar, and the two items shared
+  one menu. In colour they sit on a dark see-through pill (`Palette.speedPill`, 52% black: 75% at
+  first, made 30% more see-through on request) in brighter
+  steps of the orange and blue (`speedUp` #ff8c4a, `speedDown` #4da3ff): asked for the same day, as
+  on a light menu bar the numbers were barely visible. Plain mode: a template, no pill. The picture
+  is redrawn when the bars or the numbers change.
 - Menu (320 pt wide): the Mac's name, chip, core count and memory (read from the Mac); rows
   with the category's icon (SF Symbols `cpu`, `memorychip`, `internaldrive`; for GPU a graphics card
   with two fans that Baro draws, `DrawnIcon.graphicsCard`, picked from twelve in `Design/gpu-icon/`; blue like
@@ -289,6 +331,9 @@ Baro's own checks (2026-12-05). Re-check each on the Mac Studio.
   - RAM: used (app + wired + compressed) of total, memory pressure; bar colour by pressure
   - SSD: used %, free of total (decimal GB like Finder), temperature
   - GPU: utilization, temperature, memory in use
+  - Network (SF Symbol `network`): download speed, then upload and the connection's kind; the bar is
+    the share of the link speed in use. Its longer name pushes its own detail line right
+    (`MenuRowView`).
 - RAM side panel, 240 pt wide (made thinner on request 2026-12-05), each section on a
   raised card (`PanelDrawing.card`, 92% solid via `cardOpacity`): the used dial with the four amounts, 10-minute
   pressure line with its state, six busiest apps with icons (helpers grouped), swap.
@@ -301,6 +346,17 @@ Baro's own checks (2026-12-05). Re-check each on the Mac Studio.
   by disk (root-owned processes can't be read).
 - GPU side panel: usage dial with 2-minute average, temperature, 2-minute graph, memory in
   use and set aside.
+- Network side panel (0.9.0; pictures `Design/network/`): download and upload now, 2-minute
+  bars (download up, upload down), the connection (Wi-Fi: standard, band and channel, signal, Tx
+  rate; a cable: its speed; then address and VPN), five busiest apps by network (`nettop`, about
+  every 3 s). Its height follows the connection's lines, set each time the menu opens
+  (`CardPanelView.fitToContent`).
+- Every panel's graph answers the pointer (2026-12-07, on request): a thin line marks the reading
+  under it and a solid label shows its value and time ("User 19% · System 6%", "9:39:30 AM"),
+  above the graph (below it in the Network panel). `CardPanelView.drawHover`; each `History` point
+  keeps its time. Besides tracking-area mouse moves, an open panel looks where the pointer is ten
+  times a second (`panelDidOpen`/`panelDidClose`), since a menu may not pass mouse moves to a
+  view in a disabled item. `--render` draws each panel hovered too (`*-hover-*.png`).
 - Side panels and the main menu paint their own 97% solid background
   (`PanelDrawing.panelOpacity`) because the macOS 27 light-mode menu glass shows the
   wallpaper strongly; the panels share `CardPanelView` (background, title, cards, dial,
@@ -310,8 +366,10 @@ Baro's own checks (2026-12-05). Re-check each on the Mac Studio.
   menu spacing (filled with glass) is switched off with NSMenu's private
   `_setHasPadding:onEdge:` (checked with `responds(to:)` first), in
   `MenuController.removeEdgeSpacing`.
-- Background reads with the menu closed: CPU at the refresh speed (icon), disk counters and GPU
-  every 4 s, RAM pressure every 15 s. App lists only while a panel is open.
+- Background reads with the menu closed: CPU at the refresh speed (icon), disk counters, GPU and
+  network counters every 4 s (network every 2 s on links of 5 Gbit/s or more, and at the refresh
+  speed while its speeds are in the menu bar), RAM pressure every 15 s. App lists only while a
+  panel is open.
 - Updates (0.8.0, Phase 5; pictures `Design/updates/`):
   - **Checks:** a check 60 s after launch, then every 6 h (1 h after a failed one), unless the
     setting is off. A newer version adds `UpdateBannerView` under the menu's header, and the
@@ -325,15 +383,18 @@ Baro's own checks (2026-12-05). Re-check each on the Mac Studio.
     category `update`).
 - Settings window (menu › Settings…, ⌘,, or reopening the app): icon style, colour or plain,
   refresh speed ("Refresh", 1/2/5 s while the menu is closed; labelled "Updates" until 0.8.0),
+  network speeds in the menu bar (0.9.0; the section is called "Menu bar" since then),
   Software update (check automatically, Check Now / Install…, last check), appearance (auto/light/dark: `NSApp.appearance` for
   the Settings window, and `NSMenu.appearance` on the menu and every panel, because a menu
   opened from the menu bar takes the menu bar's look; `MenuController.applyAppearance`), open at login (`SMAppService.mainApp`). Keys: `iconStyle`,
-  `plainIcon`, `refreshInterval`, `appearance`, `checkForUpdates`, `lastUpdateCheck`,
+  `plainIcon`, `refreshInterval`, `networkInMenuBar`, `appearance`, `checkForUpdates`, `lastUpdateCheck`,
   `updateWindowShown`, `updateAttempt` in com.avaagentone.baro.
 - `--selftest`, `--check-update` and `--render <folder>` command-line checks (render includes
   the Settings window, the menu with the update line and the update window; it shows sample apps,
   not this Mac's: the pictures go into the published Design folder); `--dock` test switch. For the
   README (2026-12-06) render also fills the history graphs with made-up readings before the live
   ones (`showSampleHistory` in each module), draws the menu with the CPU row highlighted
-  (`MenuRowView.showsHighlight`) and the icons without a background (`*-clear.png`).
+  (`MenuRowView.showsHighlight`) and the icons without a background (`*-clear.png`). Since 0.9.0 it
+  also draws the Network panel and the speeds item with made-up readings (`NetworkModule.showSample`:
+  never this Mac's address or apps).
 - Not built yet: per-group temperatures.

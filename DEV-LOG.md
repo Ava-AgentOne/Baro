@@ -2,10 +2,11 @@
 
 Called Barometer until 2026-12-05 (see "Phase 4, part 2" below).
 
-**Status (2026-12-06):** Phase 5 done: **Baro is released to everyone** on its GitHub page,
+**Status (2026-12-07):** Phase 5 done: **Baro is released to everyone** on its GitHub page,
 https://github.com/Ava-AgentOne/Baro/releases/latest. First 0.8.0, then the same day 0.8.1, which
-replaced the release key because the old one ended up in a chat log (last entry). This Mac runs
-0.8.1. Baro looks for new versions by itself and installs them when asked. It has all four side panels (CPU, RAM, SSD, GPU), temperatures, CPU speed, SSD health, both menu bar
+replaced the release key because the old one ended up in a chat log. **0.9.0 adds the Network
+reading** (a fifth row, its panel, and speeds in the menu bar): this Mac runs it, and it is not
+released yet (last entry). Baro looks for new versions by itself and installs them when asked. It has all four side panels (CPU, RAM, SSD, GPU), temperatures, CPU speed, SSD health, both menu bar
 icon styles, the Settings window with start at login, its own app icon (the dial on grey) and a
 blue icon beside each menu row; a full audit on 2026-12-05 fixed four bugs. Next, when the owner
 asks: the blocks under "Later" or the Mac Studio day. Each new version goes out the same way:
@@ -49,8 +50,8 @@ a test release first, then promoted.
       2026-12-06: 0.8.0 released to everyone, without a paid Apple account (the owner's
       choice). The same day 0.8.1 replaced the release key, also released to everyone. Still
       open: which macOS the friends' Macs run (Baro asks for 14 or newer).*
-- [ ] **Later, one new block each:** Network, Battery (laptops only), Fans, Power
-      (watts), Neural Engine.
+- [ ] **Later, one new block each:** Network (built 2026-12-07 in 0.9.0, not released yet),
+      Battery (laptops only), Fans, Power (watts), Neural Engine.
 - [ ] **Mac Studio day:** install it, check that its core groups and sensors appear by
       themselves, add its sensor names to the table.
 
@@ -1056,3 +1057,165 @@ install steps, questions and answers).
   temperature-monitor (`gh repo edit --add-topic`).
 - `.gitattributes` marks the Design folder as documentation, so the language bar counts only the
   app and its scripts. Before, it showed Swift 87%, HTML 8% (the Phase 1 mockups) and Shell 5%.
+  GitHub recounted about 12 minutes after the push: now Swift 93% and Shell 7%.
+
+## 2026-12-07 — Baro next to iStat Menus: what each costs
+
+**Request:** "before the network reading, how is the App CPU usage compare to istat".
+
+**Measured** on this Mac with both apps running, side by side for 3 minutes, both menus closed.
+Each 30 seconds was also read on its own; the ranges are in brackets.
+
+| | Baro 0.8.1 | iStat Menus 7.50 |
+|---|---|---|
+| In the menu bar | one bar per core, redrawn every 2 s | network speed and battery (its CPU, memory, disk and sensor items are switched off in its settings) |
+| Processor, % of one core (Activity Monitor's scale) | **0.57%** (0.46–0.63) | **1.65%**: menu bar app 1.52% (1.39–1.85), background service 0.13%, helper 0% |
+| Energy of that processor work | 1.5 mW | 7.1 mW for the menu bar app; the background service runs as root and can't be read |
+| Memory | 44 MB | 202 MB (menu bar app 175, helper 27), plus the background service |
+
+**How:** `ps -o time=` as before, and macOS's own usage record per process (`proc_pid_rusage`:
+processor time, energy in nanojoules, memory footprint), read every 30 s by a throwaway meter in
+the scratch folder. The two agreed on processor time to within 0.1 point.
+
+**What it means:** set up here to show less, iStat uses about three times Baro's processor time,
+about five times its energy and four to five times its memory. Baro is where earlier measurements
+put it (0.49–0.57%).
+
+**Not measured:** either app with its menu open (both read much more then), and the drawing of
+the menu bar itself, which macOS does in its own processes for every app.
+
+**Next:** after the Network reading, measure again the same way.
+
+## 2026-12-07 — Network: pictures first
+
+**Request:** "Yes, show pictures", for the Network reading, the next block on the roadmap.
+
+**Checked first, on this Mac, the way a normal app would read it:**
+
+- **Speeds:** macOS's byte counts per connection, about 1 ms per read. They reach normal apps
+  only 32 bits wide (already known from Mac Status), so a speed is the difference between two
+  reads.
+- **VPN:** with one on (as here), its traffic shows twice: inside the VPN and again on the
+  Wi-Fi. Baro will add up only the real connections (Wi-Fi and Ethernet).
+- **Apps:** `nettop` lists each app's network use without admin rights, about 10 ms per look.
+  Baro would look every 3 s while the panel is open, as it runs `ps` for the other panels.
+- **Wi-Fi:** signal, noise, link speed, band, channel and standard can be read. The network's
+  name can't: macOS shows it only to apps allowed to see your location, so it's left out.
+
+**Pictures:** `Design/network/network-dark.png` and `-light.png`, drawn
+by `Design/network/draw_network_screens.swift` together with Baro's own code. The readings, apps
+and addresses in them are made up.
+
+1. **In the menu:** a fifth row, Network: the download speed, with upload and the connection
+   under it. Its bar shows how much of the connection's speed is in use.
+2. **Its panel:** download and upload now and over the last 2 minutes; the connection (standard,
+   band, signal, link speed, address, VPN); the five apps using the network most.
+3. **In the menu bar, his choice:** A nothing new (the network is read only while the menu is
+   open), B the two speeds beside the CPU bars, or C a small graph. B and C add one setting
+   (Network in the menu bar: Off, Speeds or Graph).
+4. **On a cable** (the Mac Studio): the Connection card shows the cable's speed in place of the
+   Wi-Fi lines.
+
+**For the build:**
+
+- A menu row starts its detail line 42 points after the name. "Network" is longer, so its
+  detail starts after the name.
+- At full speed, 10-gigabit Ethernet fills the 32-bit counts in about 3.4 s, so on the Mac
+  Studio the counts must be read at least every 2 s, even when Refresh is set to 5 s.
+
+**His pick:** "i like B also make the numbers same color as the arrow": B, with each number in its
+arrow's colour (orange up, blue down). The pictures were redrawn that way; the row and panel
+were approved as drawn.
+
+## 2026-12-07 — Network built (0.9.0)
+
+**Request:** the pick above, B with the numbers in the arrows' colours.
+
+**Built, as drawn:**
+
+- **A fifth row, Network:** the download speed, then upload and the kind of connection under
+  it. The bar shows how much of the connection's speed is in use. "Network" is longer than the
+  other names, so a row now starts its detail line after its own name when it needs to.
+- **Its panel:**
+  - download and upload now, and bars for the last 2 minutes (download up, upload down);
+  - the connection: on Wi-Fi the standard, band and channel, signal and link speed; on a cable
+    its speed; then the address and whether a VPN is on;
+  - the five apps using the network most, from `nettop` about every 3 s while the panel is open.
+  - On a cable the panel is shorter: it takes its height each time the menu opens.
+- **Speeds in the menu bar:** right beside the CPU bars, in the same menu bar item, upload over
+  download, each number in its arrow's colour, always the same width (first built as a second
+  item: see "On screen" below). It follows Colour or Plain and the Refresh
+  speed. Settings has one new switch (Menu bar › Network speeds, off at first); the section is
+  now called "Menu bar". It is switched on here.
+- Release notes for 0.9.0 are in `CHANGELOG.md`; the version is 0.9.0 (build 23).
+
+**Checked:**
+
+- Built without warnings; `--selftest` reads Wi-Fi on en0, its link speed, an address and the
+  VPN (on here), the Wi-Fi's standard, band, channel and signal, and the busiest app.
+- `--render` draws the panel, the menu with the fifth row and the speeds item as designed.
+- Installed in /Applications and running.
+- **What it costs** (3 minutes each, menu closed, 2 minutes after launch): with the speeds off,
+  0.57% of one core and 1.4 mW, the same as 0.8.1. With them on, 0.88% and 2.7 mW: the second
+  menu bar item is redrawn every 2 seconds. iStat Menus, showing network and battery, used about
+  1.5% in the quiet minutes of the same run. The app list costs Baro about 3 ms of processor
+  time per refresh, only while the panel is open.
+
+**On screen** (his "Yes, check it", with full-screen control):
+
+- His Mac has two displays. On the external one (HP P224) the speeds showed, but as a second
+  item macOS put them to the left of the CPU bars, not to the right as drawn.
+- On the MacBook's own screen the menu bar is full (the camera notch takes the middle), and
+  Baro's icon doesn't show there at all, with the speeds or without them.
+- So the speeds are now drawn into the CPU icon's own item, right of the bars. That also leaves
+  the menu attached to one item, as before (two items shared it). Checked again on the external
+  display: the bars, then the speeds, as in the picture.
+- Not checked: clicking it and the Network panel on screen. Clicks in the menu bar opened no
+  menu during this check, not even the Apple menu, so the menu and panel were only checked with
+  `--render`.
+
+**Not released:** 0.9.0 waits for his word (test release, then promote). Before releasing, the
+README needs Network in its list and new pictures (the menu now has five rows).
+
+## 2026-12-07 — Before committing 0.9.0: the speeds' background, frames, and readings on hover
+
+**Requests:** "the network speed is barely visible, can you add a dark transparent background?";
+then "in the App menu Icon add white rectangle around the icon for both the CPU and network. In
+the graph for each panel if i hover it should give me the percentage or usage and the time";
+then, with a picture of his menu bar, "the white rectangle looks ugly... match the look of istat,
+make it less white to grey... the corners pixelation are showing... less rounding".
+
+**Done:**
+
+- **The speeds' background:** the speeds sit on a dark see-through pill, in brighter steps of the
+  orange and blue so they read on a light menu bar too.
+- **Frames:** the CPU bars and the speeds each sit in a thin frame, as in iStat Menus: a 1-point
+  see-through grey line with small corners, on whole pixels so it stays sharp on his 1× external
+  display. The first, bright white version with rounder corners lasted one look. The speed text
+  is half a point smaller so the "/" of the lower line stays off the frame.
+- **Readings on hover:** in every panel's graph (CPU, RAM pressure, SSD, GPU, Network), resting the
+  pointer marks the reading under it with a thin line and shows its value and time in a small
+  solid label, e.g. "User 19% · System 6%" over "9:39:30 AM" (below the graph in the Network
+  panel, so it doesn't cover the speeds now). Each graph point now keeps the time it was taken.
+  An open panel also checks where the pointer is ten times a second, in case the menu doesn't
+  pass mouse moves to a panel (the panels' menu items can't be chosen, on purpose).
+
+**Checked:**
+
+- Built without warnings; installed and running.
+- Pictures: `Design/network/built-frames.png` (the frames, drawn at 1× and checked pixel by pixel
+  against his screenshot of iStat's), `Design/hover-light.png` and `Design/hover-dark.png` (the
+  five panels with the pointer resting on each graph).
+- **Cost, 3 minutes with the menu closed throughout:** 0.78% of one core with the speeds on
+  (0.88% as a second item, 0.57% with them off).
+- Not on screen: the hover in the real menu. Menus couldn't be opened with the screen tools today,
+  neither by a click nor from Baro's own code (tried and taken out again). It needs a try by hand.
+
+**Then:** "looks good, make the dark background for the network 30% more transparent and also add
+the options in the setting to hide the network menu bar". The speeds' background is now 52% black
+instead of 75%. On his brown menu bar the numbers still read well; on a very light menu bar they
+read less well than before. The switch to hide the speeds was already there: Settings › Menu bar ›
+Network speeds (`Design/settings-*.png` now show it).
+
+**Committed and pushed** on his word ("commit and push it"): 0.9.0 is on GitHub's `main`. It is
+not released: no test release yet, and friends' copies are offered nothing.

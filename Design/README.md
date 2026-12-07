@@ -104,3 +104,28 @@ by itself, once for each new version. Built as drawn; the real app's pictures ar
 `updates/built-menu-update-*.png` (the menu line), `updates/built-update-{ready,downloading,problem}-*.png`
 (the window; the real buttons show grey because the pictures are drawn in an inactive window),
 and `settings-*.png` (the Software update section, and "Refresh").
+
+**Network (2026-12-07):** `network/network-dark.png` and
+`network/network-light.png`, drawn by `network/draw_network_screens.swift` together with Baro's own
+code. They show 1 a fifth row, Network, and its side panel (download and upload now and over 2
+minutes, the connection, the busiest apps); 2 the choice for the menu bar: A nothing new, B the
+two speeds beside the CPU bars, or C a small graph; 3 the Connection card on Ethernet, as on a Mac
+Studio. The readings, apps and addresses are made up.
+
+**Network, picked and built (2026-12-07, 0.9.0):** he picked **B**, the speeds beside the CPU
+bars, and asked for each number in its arrow's colour (orange up, blue down); the pictures were
+redrawn that way. The row and panel were approved as drawn and built as drawn; in Settings the
+speeds are one switch (Settings › Menu bar › Network speeds).
+
+**Network speeds on a pill (2026-12-07):** on his external display's light menu bar the coloured
+numbers were barely visible, so he asked for a dark see-through background. They now sit on a
+dark pill, in brighter orange and blue, drawn into the CPU icon's own item, right of the bars:
+`network/built-speeds-pill.png` shows it on a light, a beige and a dark menu bar (made-up numbers).
+
+**Frames and the reading under the pointer (2026-12-07):** two changes he asked for, built straight
+in (small look changes, as he prefers). Every part of the menu bar icon sits in a thin frame: first
+white; he found it too bright and its corners jagged, and asked for iStat Menus' look, so it is now
+a see-through grey line with small corners. `network/built-frames.png` shows the CPU bars and the
+speeds on a light, a brown and a dark menu bar. And every panel's graph now shows the reading under the pointer and its time:
+`hover-light.png` and `hover-dark.png` show the five panels with the pointer resting on each graph
+(sample apps and made-up history).

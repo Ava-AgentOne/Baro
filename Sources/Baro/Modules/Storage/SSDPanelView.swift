@@ -57,11 +57,15 @@ final class SSDPanelView: CardPanelView {
         y += 262 + 8
         card(top: y, height: 116)
         drawHeading("Read and write, last 2 minutes", y: y + 10)
+        let chart = NSRect(x: left, y: y + 30, width: contentWidth, height: 56)
         PanelDrawing.mirroredBars(up: module.readHistory.values, down: module.writeHistory.values,
-                                  slots: module.readHistory.capacity,
-                                  in: NSRect(x: left, y: y + 30, width: contentWidth, height: 56),
+                                  slots: module.readHistory.capacity, in: chart,
                                   upColor: Palette.accent, downColor: Palette.second,
                                   middle: .separatorColor, floor: 1_000_000)
+        let reads = module.readHistory.values, writes = module.writeHistory.values
+        drawHover(over: chart, layout: .bars, slots: module.readHistory.capacity, times: module.readHistory.times) { index in
+            "Read \(Format.rate(reads[index])) · Write \(Format.rate(index < writes.count ? writes[index] : 0))"
+        }
         PanelDrawing.dot(x: left, centerY: y + 99, color: Palette.accent)
         PanelDrawing.text("Read \(Format.rate(module.readRate))", x: left + 13, y: y + 92,
                           font: PanelDrawing.captionFont, color: ink2)

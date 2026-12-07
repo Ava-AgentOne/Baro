@@ -32,9 +32,13 @@ final class GPUPanelView: CardPanelView {
         y += 158 + 8
         card(top: y, height: 84)
         drawHeading("Last 2 minutes", y: y + 10)
-        PanelDrawing.lines([(module.history.values, Palette.accent)], slots: module.history.capacity,
-                           in: NSRect(x: left, y: y + 30, width: contentWidth, height: 44),
+        let chart = NSRect(x: left, y: y + 30, width: contentWidth, height: 44)
+        PanelDrawing.lines([(module.history.values, Palette.accent)], slots: module.history.capacity, in: chart,
                            wash: Palette.wash, baseline: .separatorColor)
+        let use = module.history.values
+        drawHover(over: chart, layout: .line, slots: module.history.capacity, times: module.history.times) { index in
+            "Usage \(Format.percent(use[index]))"
+        }
 
         // Card 3: memory. Apple chips share one memory between CPU and GPU.
         y += 84 + 8

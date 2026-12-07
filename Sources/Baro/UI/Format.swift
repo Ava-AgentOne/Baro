@@ -59,6 +59,25 @@ enum Format {
         return String(format: "%.0f KB/s", value / 1000)
     }
 
+    /// The menu bar's network speeds: never more than three digits, so the item keeps one
+    /// width. "0 KB/s", "85 KB/s", "1.2 MB/s", "12 MB/s", "940 MB/s", "1.1 GB/s"
+    static func shortRate(_ bytesPerSecond: Double) -> String {
+        let value = max(0, bytesPerSecond)
+        if value < 999_500 { return "\(Int((value / 1000).rounded())) KB/s" }
+        if value < 9_950_000 { return String(format: "%.1f MB/s", value / 1_000_000) }
+        if value < 999_500_000 { return "\(Int((value / 1_000_000).rounded())) MB/s" }
+        return String(format: "%.1f GB/s", value / 1_000_000_000)
+    }
+
+    /// A network link's speed: "286 Mbit/s", "1.2 Gbit/s", "10 Gbit/s"
+    static func linkSpeed(bitsPerSecond: Double) -> String {
+        let megabits = bitsPerSecond / 1_000_000
+        if megabits < 999.5 { return "\(Int(megabits.rounded())) Mbit/s" }
+        let gigabits = megabits / 1000
+        return gigabits.rounded() == gigabits || gigabits >= 9.95
+            ? "\(Int(gigabits.rounded())) Gbit/s" : String(format: "%.1f Gbit/s", gigabits)
+    }
+
     /// "3 days, 3 hours", "5 hours, 12 min", "42 min"
     static func duration(_ seconds: TimeInterval) -> String {
         let minutes = Int(max(0, seconds) / 60)

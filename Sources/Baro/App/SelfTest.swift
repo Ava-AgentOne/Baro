@@ -53,8 +53,8 @@ enum SelfTest {
             for module in modules {
                 module.sample(.menu)
                 let row = module.row
-                let name = module.title.padding(toLength: 4, withPad: " ", startingAt: 0)
-                let value = row.value.padding(toLength: 5, withPad: " ", startingAt: 0)
+                let name = module.title.padding(toLength: 7, withPad: " ", startingAt: 0)
+                let value = row.value.padding(toLength: 8, withPad: " ", startingAt: 0)
                 print("   \(name) \(value) \(row.detail)")
             }
         }
@@ -88,6 +88,31 @@ enum SelfTest {
                     print("Health  not reported")
                 }
             }
+            if let network = module as? NetworkModule {
+                if let connection = network.connection {
+                    let link = connection.linkBitsPerSecond > 0
+                        ? Format.linkSpeed(bitsPerSecond: Double(connection.linkBitsPerSecond)) : "unknown"
+                    // The address itself isn't printed: only whether one was found.
+                    print("Network \(connection.kind.rawValue) (\(connection.interface)), link \(link), " +
+                          "address \(connection.address == nil ? "none" : "found"), VPN \(connection.vpn ? "on" : "off")")
+                } else {
+                    print("Network not connected")
+                }
+                let wifi = network.connection?.kind == .wifi
+                network.details.refreshNow(readWiFi: wifi)
+                Thread.sleep(forTimeInterval: 1)
+                let lookStart = Date()
+                network.details.refreshNow(readWiFi: wifi)
+                let took = Date().timeIntervalSince(lookStart) * 1000
+                if let details = network.details.wifi {
+                    print("Wi-Fi   \(details.standard ?? "?"), \(details.band ?? "?") channel \(details.channel.map(String.init) ?? "?"), " +
+                          "signal \(details.signal) dBm (\(details.quality)), noise \(details.noise) dBm, " +
+                          "Tx rate \(Format.linkSpeed(bitsPerSecond: details.transmitRate * 1_000_000))")
+                }
+                let apps = network.details.busiestApps.map { "\($0.name) \(Format.rate($0.networkIn + $0.networkOut))" }
+                print(String(format: "Net apps %@ (nettop + Wi-Fi + grouping %.0f ms)",
+                             apps.isEmpty ? "none busy" : apps.joined(separator: ", "), took))
+            }
             if let disk = (module as? StorageModule)?.snapshot {
                 print("SSD     \(disk.name): used \(Format.diskSize(disk.used)), purgeable \(Format.diskSize(disk.purgeable)), " +
                       "free \(Format.diskSize(disk.free)), total \(Format.diskSize(disk.total))")
@@ -115,6 +140,18 @@ enum SelfTest {
         AppUsage(name: "Finder", bundlePath: "/System/Library/CoreServices/Finder.app", memory: 210_000_000, cpu: 0.013,
                  diskRead: 120_000, diskWrite: 40_000),
     ]
+
+    /// The same, for the Network panel: received and sent, bytes per second.
+    private static let sampleNetworkApps: [AppUsage] = [
+        ("Safari", URL(fileURLWithPath: "/Applications/Safari.app").resolvingSymlinksInPath().path, 790_000.0, 30_000.0),
+        ("Music", "/System/Applications/Music.app", 305_000, 5_000),
+        ("Photos", "/System/Applications/Photos.app", 16_000, 80_000),
+        ("Mail", "/System/Applications/Mail.app", 11_000, 3_000),
+        ("Messages", "/System/Applications/Messages.app", 4_000, 2_000),
+    ].map { name, path, received, sent in
+        AppUsage(name: name, bundlePath: path, memory: 0, cpu: 0, diskRead: 0, diskWrite: 0,
+                 networkIn: received, networkOut: sent)
+    }
 
     /// `Baro --check-update`: reads the release feed once (or `--test-update-feed <url>`) and
     /// prints what it found.
@@ -184,9 +221,34 @@ enum SelfTest {
         renderPanel(SSDPanelView(module: disk), name: "ssd-panel", folder: folder)
         renderPanel(GPUPanelView(module: gpu), name: "gpu-panel", folder: folder)
 
+        // The Network panel (2026-12-07) with made-up readings: the pictures are published, so
+        // they never show this Mac's address or apps.
+        let network = NetworkModule()
+        network.showSample(
+            down: samplePattern(29, base: 150_000, wobble: 60_000, bursts: [(0.35, 4_300_000, 0.08), (0.85, 1_100_000, 0.15)]) + [1_200_000],
+            up: samplePattern(29, base: 45_000, wobble: 20_000, bursts: [(0.62, 800_000, 0.05)]) + [85_000],
+            connection: NetworkConnection(interface: "en0", kind: .wifi, address: "192.168.1.20",
+                                          linkBitsPerSecond: 1_201_000_000, vpn: true),
+            wifi: WiFiDetails(standard: "Wi-Fi 6 (802.11ax)", band: "5 GHz", channel: 36, signal: -52, noise: -92,
+                              transmitRate: 1201),
+            apps: sampleNetworkApps)
+        renderPanel(NetworkPanelView(module: network), name: "network-panel", folder: folder)
+
+        // Each panel again with the pointer resting on its graph (2026-12-07): the reading under it,
+        // and its time.
+        let hovered: [(CardPanelView, String)] = [
+            (RAMPanelView(module: memory), "ram-panel"), (CPUPanelView(module: cpu), "cpu-panel"),
+            (SSDPanelView(module: disk), "ssd-panel"), (GPUPanelView(module: gpu), "gpu-panel"),
+            (NetworkPanelView(module: network), "network-panel"),
+        ]
+        for (panel, name) in hovered {
+            panel.renderHover = 0.7
+            renderPanel(panel, name: "\(name)-hover", folder: folder)
+        }
+
         // The main menu: its pieces stacked the way the menu shows them.
         var pieces: [NSView] = [MenuHeaderView(title: profile.modelName, subtitle: profile.summaryLine), MenuSeparatorView()]
-        for module in [cpu, memory, disk, gpu] as [TelemetryModule] {
+        for module in [cpu, memory, disk, gpu, network] as [TelemetryModule] {
             pieces.append(MenuRowView(title: module.title, icon: module.rowIcon, summary: module.row))
         }
         pieces += [MenuSeparatorView(),
@@ -247,6 +309,8 @@ enum SelfTest {
             ("icon-graph", IconRenderer.movingGraph(graph, plain: false)),
             ("icon-cores", IconRenderer.coreBars(groups, plain: false)),
             ("icon-cores-busy", IconRenderer.coreBars(busy, plain: false)),
+            ("icon-network", IconRenderer.networkSpeeds(up: 85_000, down: 1_200_000, plain: false)),
+            ("icon-network-plain", IconRenderer.networkSpeeds(up: 85_000, down: 1_200_000, plain: true)),
         ]
         for (name, image) in icons {
             for (suffix, appearance, background) in [("light", NSAppearance.Name.aqua, 0xe9ebef as UInt32),

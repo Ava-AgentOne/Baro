@@ -8,7 +8,7 @@ import Foundation
 /// level. Between readings the clock sleeps until the next one is due.
 final class Sampler {
     private let modules: [TelemetryModule]
-    private let iconModuleIDs: Set<String>
+    private var iconModuleIDs: Set<String>
     private var lastRead: [String: Date] = [:]
     private var timer: Timer?
     private var panelModuleID: String?
@@ -18,6 +18,14 @@ final class Sampler {
     init(modules: [TelemetryModule], iconModules: [TelemetryModule]) {
         self.modules = modules
         self.iconModuleIDs = Set(iconModules.map { $0.id })
+    }
+
+    /// The modules the menu bar shows (the CPU, plus the network when its speeds are switched on).
+    func setIconModules(_ iconModules: [TelemetryModule]) {
+        let ids = Set(iconModules.map { $0.id })
+        guard ids != iconModuleIDs else { return }
+        iconModuleIDs = ids
+        reschedule()
     }
 
     func start() {
@@ -48,8 +56,11 @@ final class Sampler {
     private func interval(for module: TelemetryModule) -> TimeInterval? {
         if iconModuleIDs.contains(module.id) {
             // A steady rhythm (CPU use is a difference between two reads): every second
-            // while the menu is open, at the chosen update speed (1, 2 or 5 s) while closed.
-            return level >= .menu ? 1 : Settings.refreshInterval
+            // while the menu is open, at the chosen update speed (1, 2 or 5 s) while closed, but
+            // never less often than the module's own background reads (the network's counters
+            // must be read often enough not to wrap).
+            if level >= .menu { return 1 }
+            return min(Settings.refreshInterval, module.backgroundInterval ?? .infinity)
         }
         return level >= .menu ? module.menuInterval : module.backgroundInterval
     }

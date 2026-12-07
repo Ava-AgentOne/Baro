@@ -45,6 +45,7 @@ struct SettingsView: View {
     @AppStorage(Settings.Key.iconStyle) private var iconStyle = IconStyle.graph.rawValue
     @AppStorage(Settings.Key.plainIcon) private var plainIcon = false
     @AppStorage(Settings.Key.refreshInterval) private var refreshInterval = 1.0
+    @AppStorage(Settings.Key.networkInMenuBar) private var networkInMenuBar = false
     @AppStorage(Settings.Key.appearance) private var appearance = "auto"
     @AppStorage(Settings.Key.checkForUpdates) private var checkForUpdates = true
     @State private var openAtLogin = LoginItem.isEnabled
@@ -56,7 +57,7 @@ struct SettingsView: View {
 
     var body: some View {
         Form {
-            Section("Menu bar icon") {
+            Section("Menu bar") {
                 Picker("Style", selection: $iconStyle) {
                     styleChoice("Moving graph", note: "CPU use over the last few seconds", image: graphPreview)
                         .tag(IconStyle.graph.rawValue)
@@ -74,6 +75,12 @@ struct SettingsView: View {
                     Text("Every second").tag(1.0)
                     Text("Every 2 seconds").tag(2.0)
                     Text("Every 5 seconds").tag(5.0)
+                }
+                Toggle(isOn: $networkInMenuBar) {
+                    VStack(alignment: .leading, spacing: 1) {
+                        Text("Network speeds")
+                        Text("Upload and download, beside the icon").font(.caption).foregroundStyle(.secondary)
+                    }
                 }
             }
             Section("Menu and panels") {
@@ -114,7 +121,7 @@ struct SettingsView: View {
     private func styleChoice(_ title: String, note: String, image: NSImage) -> some View {
         HStack(spacing: 10) {
             Image(nsImage: image)
-                .frame(width: 60, height: 18, alignment: .leading)
+                .frame(width: 68, height: 22, alignment: .leading)
             VStack(alignment: .leading, spacing: 1) {
                 Text(title)
                 Text(note).font(.caption).foregroundStyle(.secondary)

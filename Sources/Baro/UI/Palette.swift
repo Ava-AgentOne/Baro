@@ -14,6 +14,21 @@ enum Palette {
     static let amber = NSColor(hex: 0xfbb315)
     static let red = NSColor(hex: 0xdc3c3d)
 
+    /// The network speeds in the menu bar sit on a dark see-through pill (asked for 2026-12-07:
+    /// on a light menu bar the coloured numbers were barely visible), first 75% black, then 30%
+    /// more see-through on request (52%). On the pill, brighter steps of the orange and blue: on
+    /// his brown-and-dark menu bar about 4.9 and 4.3 times the pill's brightness; on a very
+    /// light bar only about 2 times, so there they read less well.
+    static let speedPill = NSColor.black.withAlphaComponent(0.52)
+    /// The thin frame round each part of the menu bar icon, grey like iStat Menus' (2026-12-07):
+    /// see-through white on a dark menu bar, see-through black on a light one.
+    static let iconFrame = NSColor(name: nil) { appearance in
+        appearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
+            ? NSColor(white: 1, alpha: 0.5) : NSColor(white: 0, alpha: 0.35)
+    }
+    static let speedUp = NSColor(hex: 0xff8c4a)
+    static let speedDown = NSColor(hex: 0x4da3ff)
+
     /// Blue normally, amber from 70%, red from 90%.
     static func severity(_ fraction: Double) -> NSColor {
         fraction >= 0.9 ? red : fraction >= 0.7 ? amber : accent
