@@ -15,7 +15,8 @@ with the old key so 0.8.0 copies install it (DEV-LOG, last entry). Before each p
 release updated this Mac from GitHub into /Applications (about 2 s, same code hash as GitHub's
 zip); 0.8.1 moved it to the new key. Next: whatever he asks (DEV-LOG roadmap); he backs up the
 new key himself. 0.9.0 (2026-12-07) adds the Network reading (pictures approved: speeds in the
-menu bar, his pick B); it is installed here, not released yet.** Roadmap and history: `DEV-LOG.md`. `README.md` is the public page for people who use Baro
+menu bar, his pick B) and readings on hover in every panel graph: RELEASED to everyone the same
+day (test release first, which updated this Mac; then promoted on his word).** Roadmap and history: `DEV-LOG.md`. `README.md` is the public page for people who use Baro
 (plain language, no phases; its pictures come from `Scripts/readme-pictures.swift`, into `docs/`).
 
 **Target Macs:** the current MacBook Pro (Apple M5 Pro, Mac17,8, 6 Super + 12

@@ -4,9 +4,9 @@ Called Barometer until 2026-12-05 (see "Phase 4, part 2" below).
 
 **Status (2026-12-07):** Phase 5 done: **Baro is released to everyone** on its GitHub page,
 https://github.com/Ava-AgentOne/Baro/releases/latest. First 0.8.0, then the same day 0.8.1, which
-replaced the release key because the old one ended up in a chat log. **0.9.0 adds the Network
-reading** (a fifth row, its panel, and speeds in the menu bar): this Mac runs it, and it is not
-released yet (last entry). Baro looks for new versions by itself and installs them when asked. It has all four side panels (CPU, RAM, SSD, GPU), temperatures, CPU speed, SSD health, both menu bar
+replaced the release key because the old one ended up in a chat log. **0.9.0, released
+2026-12-07, adds the Network reading** (a fifth row, its panel, and speeds in the menu bar) and
+readings on hover in every panel graph; this Mac runs it (last entries). Baro looks for new versions by itself and installs them when asked. It has all four side panels (CPU, RAM, SSD, GPU), temperatures, CPU speed, SSD health, both menu bar
 icon styles, the Settings window with start at login, its own app icon (the dial on grey) and a
 blue icon beside each menu row; a full audit on 2026-12-05 fixed four bugs. Next, when the owner
 asks: the blocks under "Later" or the Mac Studio day. Each new version goes out the same way:
@@ -50,8 +50,8 @@ a test release first, then promoted.
       2026-12-06: 0.8.0 released to everyone, without a paid Apple account (the owner's
       choice). The same day 0.8.1 replaced the release key, also released to everyone. Still
       open: which macOS the friends' Macs run (Baro asks for 14 or newer).*
-- [ ] **Later, one new block each:** Network (built 2026-12-07 in 0.9.0, not released yet),
-      Battery (laptops only), Fans, Power (watts), Neural Engine.
+- [x] **Network** (2026-12-07, 0.9.0, released the same day).
+- [ ] **Later, one new block each:** Battery (laptops only), Fans, Power (watts), Neural Engine.
 - [ ] **Mac Studio day:** install it, check that its core groups and sensors appear by
       themselves, add its sensor names to the table.
 
@@ -1240,3 +1240,17 @@ Baro doesn't show the Wi-Fi's name. The pictures are new, from `--render`:
 nothing personal in them.
 
 **Then:** committed and pushed, then `./release.sh test 0.9.0`.
+
+**Test release:**
+
+- `./release.sh test 0.9.0` published v0.9.0 as a pre-release. GitHub's newest release is still
+  0.8.1, so no copy of Baro is offered it yet.
+- This Mac's Baro, pretending to be 0.0.1 and reading the test feed, updated itself from GitHub
+  into /Applications and reopened in about 7 s, the check and the download included.
+- The installed app has the same code hash as the release's zip (`8ecf3280…`), and the zip's
+  SHA-256 matches its `latest.json`.
+
+**Released to everyone** on his "Yes, release it": `./release.sh promote 0.9.0` made v0.9.0
+GitHub's newest release. The feed every copy reads serves exactly the `latest.json` signed here,
+the release holds the disk image, the zip and the feed, and this Mac's copy is offered nothing
+(`--check-update`: "No newer version"). Friends' copies offer 0.9.0 at their next check.
