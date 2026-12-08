@@ -54,9 +54,10 @@ a test release first, then promoted.
 - [x] **Network** (2026-12-07, 0.9.0, released the same day).
 - [x] **Battery** (2026-12-07, 0.10.0, released the same day).
 - [x] **Temperature graphs** for the CPU and GPU (asked 2026-12-08, before Fans and the Neural
-      Engine): his pick, option 1, built the same day (0.11.0, not committed yet).
+      Engine): his pick, option 1, built the same day (0.11.0, released the same day).
 - [x] **Fans** (2026-12-08): pictures approved with one change (the row above Battery), built into
-      0.11.0 the same day (not committed yet). The Neural Engine is dropped: "no need for the NPU".
+      0.11.0 the same day (released the same day). The Neural Engine is dropped: "no need for the
+      NPU". Network speeds in bits (with a choice in Settings) came in the same release.
 - [ ] **Later:** Power (watts).
 - [ ] **Mac Studio day:** install it, check that its core groups and sensors appear by
       themselves, add its sensor names to the table.
@@ -1570,3 +1571,26 @@ not released (no test release yet; friends' copies are offered nothing). Before 
   Mac warmed by the drawing itself, had given the GPU "Now 69°" beside "Highest 56°". This only
   changes the pictures, not the app.
 - Every picture was looked at: sample apps and made-up readings only, nothing personal.
+
+**Then:** committed and pushed (`05257a1`), then `./release.sh test 0.11.0`.
+
+**Test release:**
+
+- `./release.sh test 0.11.0` published v0.11.0 as a pre-release, with the disk image, the zip and
+  `latest.json`. GitHub's newest is still 0.10.0, so no copy is offered it yet.
+- `latest.json`: version 0.11.0, the zip's SHA-256 (`afd401e0…`, checked against a fresh
+  download), its signature, and the four "- " lines of CHANGELOG as the notes.
+- This Mac's Baro, pretending to be 0.0.1, updated itself from the test release and reopened in
+  about 6 s. The app in /Applications was replaced at that moment and has the same code hash as
+  the release's zip (`c7170634…`).
+- `--check-update` afterwards: "No newer version (this copy is 0.11.0)".
+
+**Released to everyone** on his "Yes, release it":
+
+- `./release.sh promote 0.11.0` made v0.11.0 GitHub's newest release. What every copy now reads:
+  "Newer version 0.11.0", with the four notes and the zip's SHA-256.
+- The feed every copy reads serves exactly the `latest.json` signed here, and the disk image behind
+  the README's link is the one built here (both compared byte for byte).
+- The release holds the disk image, the zip and the feed. This Mac's copy is offered nothing ("No
+  newer version (this copy is 0.11.0)") and still has the release's code hash.
+- Friends' copies offer 0.11.0 at their next check.
