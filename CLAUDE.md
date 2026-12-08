@@ -18,7 +18,7 @@ new key himself. 0.9.0 (2026-12-07) adds the Network reading (pictures approved:
 menu bar, his pick B) and readings on hover in every panel graph: RELEASED to everyone the same
 day (test release first, which updated this Mac; then promoted on his word). 0.10.0 (2026-12-07,
 RELEASED to everyone the same day after its test release updated this Mac): the Battery reading, a 5m/1h/12h/1d switch
-on every graph but the SSD's with a day of readings saved, and the RAM graph showing memory used.** Roadmap and history: `DEV-LOG.md`. `README.md` is the public page for people who use Baro
+on every graph but the SSD's with a day of readings saved, and the RAM graph showing memory used. 0.11.0 (2026-12-08, built and installed here; committed and pushed, not released): a temperature graph under the use graph in the CPU and GPU panels (his pick, option 1 in `Design/temperature/`; RAM has no sensor), the CPU temperature counting the Performance cores too, a Fans row above Battery (pictures `Design/fans/`, approved with that change), and network speeds in Kbit/s and Mbit/s with a choice in Settings to go back to KB/s and MB/s. The Neural Engine is dropped ("no need for the NPU").** Roadmap and history: `DEV-LOG.md`. `README.md` is the public page for people who use Baro
 (plain language, no phases; its pictures come from `Scripts/readme-pictures.swift`, into `docs/`).
 
 **Target Macs:** the current MacBook Pro (Apple M5 Pro, Mac17,8, 6 Super + 12
@@ -110,8 +110,9 @@ Baro/
                 ProcessList (+ AppIcons; CPU, memory and per-app disk use), NetworkInterfaces
                 (byte counters, the connection in use, Wi-Fi details), NetworkDetails (each app's
                 network use via `nettop`, and the Wi-Fi, off the main thread), BatterySensor
-                (AppleSmartBattery), EnergyList (each app's energy, `ri_energy_nj`)
-    Modules/    CPU/, Memory/, Storage/, GPU/, Network/, Battery/: one module and its panel view each
+                (AppleSmartBattery), EnergyList (each app's energy, `ri_energy_nj`), FanSensor
+                (the fans' speeds and ranges from the SMC)
+    Modules/    CPU/, Memory/, Storage/, GPU/, Network/, Fans/, Battery/: one module and its panel view each
     Update/     UpdateFeed (latest.json, version order), Updater (check, download, verify,
                 swap), UpdateWindow (the window, SwiftUI)
     UI/         Format, Palette (validated colours), IconRenderer (styles B and D, network speeds),
@@ -164,7 +165,10 @@ Baro/
   7.1 mW, about 200 MB while it showed only network speed and battery (DEV-LOG); v0.9.0 with the
   Network reading 0.57% and 1.4 mW with its speeds off (no change), 0.88% and 2.7 mW with them in
   the menu bar as a second item, 0.78% once drawn into the CPU icon's own item with the frames
-  (2026-12-07, 3 min, the menu closed throughout), 19 MB before the menu was first opened.
+  (2026-12-07, 3 min, the menu closed throughout), 19 MB before the menu was first opened. v0.11.0
+  (2026-12-08: temperature graphs, Fans, both read every 4 s with the menu closed) 0.68–0.74% with the
+  speeds in the menu bar, against 0.76% for 0.10.0; a run with the menu in use measured 2.5%. Footprint
+  59 MB after the menu had been opened (`footprint <pid>`; `ps`'s 128 MB counts shared libraries).
   Re-measure after adding any reader. Measure with `ps -o
   time=` over 60–90 s, not `%cpu`.
 
@@ -194,8 +198,22 @@ Baro's own checks (2026-12-05). Re-check each on the Mac Studio.
   energy / dt over a 1 s window (that alternates between 0 and double).
 - A normal app can't read root-owned processes (WindowServer) through libproc; `/bin/ps`
   can. Mac Status runs `ps` every 3 s (20–40 ms each run).
-- SMC temperature keys on M5 Pro: `Tp*` CPU, `Tg*` GPU, `TH0*` SSD, `TB0T`–`TB2T`
-  battery, `TW0P` Wi-Fi. M5 has no `Te*` keys. Intel key names mean something else.
+- SMC temperature keys on M5 Pro: `Tp*` CPU (the Super cores), `Tm*` CPU (the Performance
+  cores, found 2026-12-08), `Tg*` GPU, `TH0*` SSD, `TB0T`–`TB2T` battery, `TW0P` Wi-Fi. M5 has no
+  `Te*` keys. Intel key names mean something else.
+- Fans (2026-12-08): `FNum` = 2; `F0Ac`/`F1Ac` the speeds, `F0Mn`/`F1Mn` 1,350 (lowest while
+  turning), `F0Mx` 5,349 and `F1Mx` 5,777 (top), all floats, read without admin rights. In light use
+  both stop (0 rpm); after 40 s of all cores busy they came on at about 1,350 and 1,460 (one rests
+  near 1,460, not its 1,350). `F0md` 0 (presumably automatic; not used).
+- Temperature per core group (2026-12-08, loading each group in turn): the 23 `Tp` sensors follow
+  the 6 Super cores (+13 °C in 3 s with only those busy, `Tm` +2), the 40 `Tm` sensors the 12
+  Performance cores (+12 °C in 3 s once those worked too). Until then Baro's CPU temperature used
+  `Tp` alone. No memory temperature: nothing in the SMC or in the HID sensor list ("PMU tdie1–14",
+  "PMU tdev1–8" reading −9200, "NAND CH0 temp", "gas gauge battery") is named for the memory; the
+  7 `TfC*` keys warm most under heavy memory copying, meaning unknown. One SMC read takes 0.2 ms,
+  of which 0.02 ms is Baro's processor time. Under load, six or a dozen of the CPU's sensors strayed
+  up to 2° from the full average (some sit by the busy cores), so the graph reads all of them; the
+  GPU's 42 agreed within 0.2°, so six are enough.
 - CPU cluster MHz: IOReport states map to the pmgr voltage-state tables only when the
   lengths match. GPU MHz could not be mapped on M5 (15 states vs 13 table entries), yet
   iStat Menus shows a GPU GHz: revisit in the GPU phase.
@@ -311,7 +329,7 @@ Baro's own checks (2026-12-05). Re-check each on the Mac Studio.
 - Unknown chips: never crash and never show a wrong number; hide what can't be read.
   Sensor-table additions ship through the updater.
 
-## Capability inventory (v0.9.0, 2026-12-07)
+## Capability inventory (v0.11.0, 2026-12-08)
 
 - Name and look: **Baro** in Applications, with its own app icon (the panels' dial on a
   grey tile, made dark grey, then lighter twice, on request). Bundle id `com.avaagentone.baro`; until 2026-12-05 it was Barometer /
@@ -348,20 +366,32 @@ Baro's own checks (2026-12-05). Re-check each on the Mac Studio.
     and bar are green on the charger, blue on battery, red from 20% down (his pick; `RowSummary`'s
     `icon`, `iconColor`, `barColor`).
   - Network (SF Symbol `network`): download speed, then upload and the connection's kind; the bar is
-    the share of the link speed in use. Its longer name pushes its own detail line right
+    the share of the link speed in use. Speeds in Kbit/s and Mbit/s since 0.11.0 (on request), or KB/s and
+    MB/s (Settings, `networkInBytes`), everywhere network speeds show (`Format.networkRate`, and
+    `shortRate` beside the icon, whose width follows the unit); the SSD's stay in bytes (`Format.rate`). Its longer name pushes its own detail line right
     (`MenuRowView`).
+  - Fans (0.11.0, SF Symbol `fan`, above Battery as he asked; hidden on a Mac without fans): the fans'
+    average speed ("2,950 rpm", to the nearest 10) with "2 fans · 53% of top speed", "their lowest
+    speed" (within 10% of it), or "Off · resting, the Mac is cool"; the bar is the share of top
+    speed, amber from 70%, red from 90%.
 - RAM side panel, 240 pt wide (made thinner on request 2026-12-05), each section on a
   raised card (`PanelDrawing.card`, 92% solid via `cardOpacity`): the used dial with the four amounts and
   pressure with its state (0.10.0), a graph of memory used (until 0.10.0 a 10-minute pressure line),
   six busiest apps with icons (helpers grouped), swap. Pressure no longer has a dial of its own.
-- CPU side panel: usage dial (user/system), temperature, 2-minute user/system graph (one point per 2 s of real time), cores by
-  group, each bar coloured by its use, with each group's use and speed, five busiest apps (share
-  of one core), load and uptime.
+- CPU side panel: usage dial (user/system), temperature (average and hottest of every CPU sensor: since 0.11.0
+  the Performance cores' too), one card with the user/system graph and under it the temperature graph
+  (0.11.0: one line per core group, Super blue, Performance green, where the sensors are tied to the
+  groups, else one line; legend with each group's temperature), cores by group, each bar coloured by
+  its use, with each group's use and speed, five busiest apps (share of one core), load and uptime.
 - SSD side panel: used dial (used/purgeable), amounts, temperature, health and data written
   (the drive's own report), 2-minute read/write bars with current speeds, five busiest apps
   by disk (root-owned processes can't be read).
-- GPU side panel: usage dial with 2-minute average, temperature, 2-minute graph, memory in
-  use and set aside.
+- GPU side panel: usage dial with 2-minute average, temperature, one card with the use graph and
+  under it the temperature graph (0.11.0; "Now" and the graph's highest), memory in use and set aside.
+- Temperature graphs (0.11.0, his pick, option 1 in `Design/temperature/`): on the same range switch
+  as the use graph above them, a fixed 30–110° scale with a dashed amber line at 80° (`Heat.warm`),
+  `CardPanelView.drawTemperatureGraph`; saved as `cpu-temperature` and `gpu-temperature` in
+  graphs.json. The pointer's label sits above the graph (below, it hung out of the card).
 - Network side panel (0.9.0; pictures `Design/network/`): download and upload now, 2-minute
   bars (download up, upload down), the connection (Wi-Fi: standard, band and channel, signal, Tx
   rate; a cable: its speed; then address and VPN), five busiest apps by network (`nettop`, about
@@ -381,6 +411,11 @@ Baro's own checks (2026-12-05). Re-check each on the Mac Studio.
   the charger of its rating, what the Mac uses, into or from the battery), health (maximum capacity,
   cycles of the design's, Normal or Service recommended below 80%), and the five apps using the
   most energy (`EnergyList`, every 3 s while open). Hidden on a Mac without a battery.
+- Fans side panel (0.11.0; pictures `Design/fans/`): a dial with the average speed and its share of top
+  speed ("Off · Resting" while they rest), each fan against its own top speed, the average speed over
+  the chosen range (one line: the fans' own lines lay on top of each other), and the CPU and GPU
+  temperatures as their rows last read them (`Temperatures.current`, so no module reads another's).
+  Baro only reads the fans.
 - Every panel's graph answers the pointer (2026-12-07, on request): a thin line marks the reading
   under it and a solid label shows its value and time ("User 19% · System 6%", "9:39:30 AM"),
   above the graph (below it in the Network panel). `CardPanelView.drawHover`; each `History` point
@@ -399,7 +434,9 @@ Baro's own checks (2026-12-05). Re-check each on the Mac Studio.
 - Background reads with the menu closed: CPU at the refresh speed (icon), disk counters, GPU and
   network counters every 4 s (network every 2 s on links of 5 Gbit/s or more, and at the refresh
   speed while its speeds are in the menu bar), memory every 5 s and the battery's charge every 15 s
-  (0.10.0, for the graphs; until then RAM pressure every 15 s). App lists only while a panel is open.
+  (0.10.0, for the graphs; until then RAM pressure every 15 s), the CPU and GPU temperatures every
+  4 s (0.11.0, `Temperatures.readForGraph`: every CPU sensor, six of the GPU's), the fans every 4 s
+  (0.11.0). App lists only while a panel is open.
 - Updates (0.8.0, Phase 5; pictures `Design/updates/`):
   - **Checks:** a check 60 s after launch, then every 6 h (1 h after a failed one), unless the
     setting is off. A newer version adds `UpdateBannerView` under the menu's header, and the
@@ -413,11 +450,12 @@ Baro's own checks (2026-12-05). Re-check each on the Mac Studio.
     category `update`).
 - Settings window (menu › Settings…, ⌘,, or reopening the app): icon style, colour or plain,
   refresh speed ("Refresh", 1/2/5 s while the menu is closed; labelled "Updates" until 0.8.0),
-  network speeds in the menu bar (0.9.0; the section is called "Menu bar" since then),
+  network speeds in the menu bar (0.9.0; the section is called "Menu bar" since then), network speeds in
+  bits or bytes (0.11.0, under "Menu and panels"),
   Software update (check automatically, Check Now / Install…, last check), appearance (auto/light/dark: `NSApp.appearance` for
   the Settings window, and `NSMenu.appearance` on the menu and every panel, because a menu
   opened from the menu bar takes the menu bar's look; `MenuController.applyAppearance`), open at login (`SMAppService.mainApp`). Keys: `iconStyle`,
-  `plainIcon`, `refreshInterval`, `networkInMenuBar`, `appearance`, `checkForUpdates`, `lastUpdateCheck`,
+  `plainIcon`, `refreshInterval`, `networkInMenuBar`, `networkInBytes`, `appearance`, `checkForUpdates`, `lastUpdateCheck`,
   `updateWindowShown`, `updateAttempt` in com.avaagentone.baro.
 - `--selftest`, `--check-update` and `--render <folder>` command-line checks (render includes
   the Settings window, the menu with the update line and the update window; it shows sample apps,
@@ -427,4 +465,4 @@ Baro's own checks (2026-12-05). Re-check each on the Mac Studio.
   (`MenuRowView.showsHighlight`) and the icons without a background (`*-clear.png`). Since 0.9.0 it
   also draws the Network panel and the speeds item with made-up readings (`NetworkModule.showSample`:
   never this Mac's address or apps).
-- Not built yet: per-group temperatures.
+- Per-group temperatures: in the CPU temperature graph since 0.11.0 (M5 Pro: `Tp` Super, `Tm` Performance); not in the cores card or the core-bars icon.

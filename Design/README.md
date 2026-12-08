@@ -142,3 +142,23 @@ most energy. The readings and apps are made up.
 battery's icon and bar take each state's colour, green on the charger, blue on battery and red only
 from 20% down (the picture was redrawn that way). Built as drawn, except that the real panel's
 graphs show a gap where the Mac slept without the word "asleep".
+
+**Temperature graphs (2026-12-08):** `temperature/temperature-light.png` and
+`temperature/temperature-dark.png`, drawn by `temperature/draw_temperature_screens.swift` with
+Baro's own code. 1 (proposed) A temperature graph under the use graph in the CPU and GPU panels, in
+the same card with one switch: the CPU with one line per core group (Super, Performance), the GPU
+with one line, on a fixed 30–110° scale with a dashed line at 80°. 2 The same graph on a card of
+its own. RAM gets none: no memory temperature can be read. The readings and apps are made up.
+
+**Approved and built (2026-12-08, 0.11.0):** "Build option 1". Built as drawn, except that the
+pointer's label sits above the temperature graph: below it, the label hung out of the card.
+
+**Fans (2026-12-08):** `fans/fans-light.png` and `fans/fans-dark.png`, drawn by
+`fans/draw_fans_screens.swift` with Baro's own code: a Fans row (the fans' average speed in rpm,
+or "Off" while they rest), its panel (the speed now, each fan against its own top speed, the speed
+over the chosen time, the CPU and GPU temperatures), and the row at rest, at work and working hard.
+The graph shows the two fans' average, since their own lines lay on top of each other. The
+readings are made up, in the range this MacBook's fans report.
+
+**Approved and built (2026-12-08, 0.11.0):** "looks great, move it above the battery in the main
+panel". The picture was redrawn with Fans above Battery, and built as drawn.

@@ -14,7 +14,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     func applicationDidFinishLaunching(_ notification: Notification) {
         let profile = HardwareProfile.read()
         Settings.applyAppearance()
-        let temperatures = Temperatures(modelIdentifier: profile.modelIdentifier)
+        let temperatures = Temperatures(profile: profile)
         temperatures.discover()   // first launch on a Mac: finds the sensors in the background
         let modules = ModuleRegistry.makeModules(profile: profile, temperatures: temperatures)
         guard let cpu = modules.compactMap({ $0 as? CPUModule }).first else { return }

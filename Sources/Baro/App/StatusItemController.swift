@@ -62,7 +62,7 @@ final class StatusItemController {
         // (The temperature is no longer read while the menu is closed, so it would be an old one.)
         var value = "CPU \(Format.percent(cpu.total))"
         if let speeds {
-            value += ", download \(Format.rate(speeds.downRate)), upload \(Format.rate(speeds.upRate))"
+            value += ", download \(Format.networkRate(speeds.downRate)), upload \(Format.networkRate(speeds.upRate))"
         }
         if value != shownValue {
             button.setAccessibilityValue(value)

@@ -46,6 +46,7 @@ struct SettingsView: View {
     @AppStorage(Settings.Key.plainIcon) private var plainIcon = false
     @AppStorage(Settings.Key.refreshInterval) private var refreshInterval = 1.0
     @AppStorage(Settings.Key.networkInMenuBar) private var networkInMenuBar = false
+    @AppStorage(Settings.Key.networkInBytes) private var networkInBytes = false
     @AppStorage(Settings.Key.appearance) private var appearance = "auto"
     @AppStorage(Settings.Key.checkForUpdates) private var checkForUpdates = true
     @State private var openAtLogin = LoginItem.isEnabled
@@ -90,6 +91,17 @@ struct SettingsView: View {
                     Text("Dark").tag("dark")
                 }
                 .pickerStyle(.segmented)
+                // Asked for 2026-12-08: bits by default, bytes as the other choice. The menu bar's
+                // speeds follow it too.
+                Picker(selection: $networkInBytes) {
+                    Text("Kbit/s, Mbit/s").tag(false)
+                    Text("KB/s, MB/s").tag(true)
+                } label: {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("Network speeds in")
+                        Text("Also beside the icon").font(.caption).foregroundStyle(.secondary)
+                    }
+                }
             }
             Section("General") {
                 Toggle("Open Baro at login", isOn: $openAtLogin)

@@ -9,6 +9,7 @@ enum Settings {
         static let plainIcon = "plainIcon"              // Bool: black/white like Apple's icons
         static let refreshInterval = "refreshInterval"  // seconds between icon updates
         static let networkInMenuBar = "networkInMenuBar" // Bool: upload and download speeds beside the icon
+        static let networkInBytes = "networkInBytes"    // Bool: network speeds in KB/s, MB/s (off: Kbit/s, Mbit/s)
         static let graphRange = "graphRange"            // the panels' graphs: 0 5 min, 1 hour, 2 12 hours, 3 a day
         static let appearance = "appearance"            // "auto", "light" or "dark"
         static let checkForUpdates = "checkForUpdates"  // Bool: look for new versions (on unless switched off)
@@ -31,6 +32,12 @@ enum Settings {
     /// Whether the network speeds show in the menu bar, beside the icon. Off at first.
     static var networkInMenuBar: Bool {
         UserDefaults.standard.bool(forKey: Key.networkInMenuBar)
+    }
+
+    /// Network speeds in bytes (KB/s, MB/s) instead of bits (Kbit/s, Mbit/s). Off at first: since
+    /// 2026-12-08 they show in bits, on request, with this choice in Settings.
+    static var networkInBytes: Bool {
+        UserDefaults.standard.bool(forKey: Key.networkInBytes)
     }
 
     /// The look chosen for the menu, side panels and Settings window; nil follows macOS.

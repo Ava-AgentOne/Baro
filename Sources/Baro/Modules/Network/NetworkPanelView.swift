@@ -81,10 +81,17 @@ final class NetworkPanelView: CardPanelView {
             (left, "↓", "Download", module.downRate, Palette.accent),
             (centerX + 6, "↑", "Upload", module.upRate, Palette.second),
         ]
-        for (x, arrow, word, value, colour) in columns {
+        for (index, (x, arrow, word, value, colour)) in columns.enumerated() {
             let arrowWidth = PanelDrawing.text(arrow, x: x, y: y + 10, font: PanelDrawing.captionBold, color: colour)
             PanelDrawing.text(word, x: x + arrowWidth + 3, y: y + 10, font: PanelDrawing.captionBold, color: ink2)
-            PanelDrawing.text(Format.rate(value), x: x, y: y + 26, font: Self.bigFont, color: ink)
+            // In bits (2026-12-08) a speed is longer ("680 Kbit/s"): where it wouldn't fit its half of
+            // the card it shrinks a little, on the same baseline.
+            let speed = Format.networkRate(value)
+            let room = index == 0 ? columns[1].0 - x - 8 : right - x
+            let width = NSAttributedString(string: speed, attributes: [.font: Self.bigFont]).size().width
+            let font = width <= room ? Self.bigFont
+                : NSFont.monospacedDigitSystemFont(ofSize: max(14, floor(20 * room / width * 2) / 2), weight: .bold)
+            PanelDrawing.text(speed, x: x, y: y + 26 + Self.bigFont.ascender - font.ascender, font: font, color: ink)
         }
         let range = GraphRange.current, now = GraphClock.now()
         let points = module.graph.shown(range, now: now)
@@ -92,13 +99,13 @@ final class NetworkPanelView: CardPanelView {
         let xs = PanelDrawing.timeMirroredBars(points, range: range, now: now, in: chart, upColor: Palette.accent,
                                                downColor: Palette.second, middle: .separatorColor, floor: 100_000)
         if let busiest = points.map({ $0.values[0] }).max(), busiest >= 1000 {
-            PanelDrawing.text("peak ↓ \(Format.rate(busiest))", x: left, y: y + 127,
+            PanelDrawing.text("peak ↓ \(Format.networkRate(busiest))", x: left, y: y + 127,
                               font: PanelDrawing.captionFont, color: ink2, maxWidth: contentWidth - 106)
         }
         drawRangeSwitch(right: right, y: y + 125)
         drawHover(over: chart, xs: xs, times: points.map(\.time)) { index in
             let values = points[index].values
-            return "↓ \(Format.rate(values[0])) · ↑ \(Format.rate(values.count > 1 ? values[1] : 0))"
+            return "↓ \(Format.networkRate(values[0])) · ↑ \(Format.networkRate(values.count > 1 ? values[1] : 0))"
         }
 
         // Card 2: the connection.
@@ -121,7 +128,7 @@ final class NetworkPanelView: CardPanelView {
             PanelDrawing.text(note, x: left, y: y + 32, font: PanelDrawing.bodyFont, color: ink2)
         }
         for (index, app) in apps.enumerated() {
-            PanelDrawing.appRow(app, value: Format.rate(app.networkIn + app.networkOut), x: left,
+            PanelDrawing.appRow(app, value: Format.networkRate(app.networkIn + app.networkOut), x: left,
                                 y: y + 30 + CGFloat(index) * 24, width: contentWidth)
         }
     }

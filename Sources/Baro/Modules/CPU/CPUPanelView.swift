@@ -1,7 +1,8 @@
 import AppKit
 
 /// The CPU side panel, in the RAM panel's thin, card style (2026-12-05): usage dial and
-/// temperature, the last 2 minutes, the cores by group, the busiest apps, load and uptime.
+/// temperature, use and temperature over the chosen time, the cores by group, the busiest apps,
+/// load and uptime.
 final class CPUPanelView: CardPanelView {
     private weak var module: CPUModule?
     private let groupCount: Int
@@ -23,7 +24,7 @@ final class CPUPanelView: CardPanelView {
     }
 
     private static func height(groups: Int) -> CGFloat {
-        36 + 158 + 8 + 104 + 8 + coresHeight(groups) + 8 + 154 + 8 + 58 + 10
+        36 + 158 + 8 + 200 + 8 + coresHeight(groups) + 8 + 154 + 8 + 58 + 10
     }
 
     override func drawContent() {
@@ -40,9 +41,11 @@ final class CPUPanelView: CardPanelView {
                  parts: [(module.user, Palette.accent), (module.system, Palette.second)])
         drawTemperature(module.temperature, y: y + 128)
 
-        // Card 2: user and system over the chosen time (the switch: 5 minutes to a day).
+        // Card 2: user and system over the chosen time (the switch: 5 minutes to a day), and under
+        // them the temperature (2026-12-08): one line per core group where the sensors are tied to
+        // the groups, else one. One switch serves both graphs, which line up in time.
         y += 158 + 8
-        card(top: y, height: 104)
+        card(top: y, height: 200)
         drawHeading("Use", y: y + 10)
         drawRangeSwitch(right: right, y: y + 8)
         let range = GraphRange.current, now = GraphClock.now()
@@ -50,21 +53,44 @@ final class CPUPanelView: CardPanelView {
         let chart = NSRect(x: left, y: y + 32, width: contentWidth, height: 44)
         let xs = PanelDrawing.timeLines(points, channels: [(0, Palette.accent), (1, Palette.second)], range: range, now: now,
                                         in: chart, wash: Palette.wash, baseline: .separatorColor)
-        PanelDrawing.dot(x: left, centerY: y + 90, color: Palette.accent)
-        let userWidth = PanelDrawing.text("User \(Format.percent(module.user))", x: left + 12, y: y + 83,
-                                          font: PanelDrawing.captionFont, color: ink2)
-        PanelDrawing.dot(x: left + 12 + userWidth + 14, centerY: y + 90, color: Palette.second)
-        PanelDrawing.text("System \(Format.percent(module.system))", x: left + 12 + userWidth + 26, y: y + 83,
-                          font: PanelDrawing.captionFont, color: ink2)
+        drawLegend([("User \(Format.percent(module.user))", Palette.accent),
+                    ("System \(Format.percent(module.system))", Palette.second)], y: y + 83)
         // The label goes below the graph, over the legend, so the switch stays in sight.
         drawHover(over: chart, xs: xs, times: points.map(\.time), labelBelow: true) { index in
             let values = points[index].values
             return "User \(Format.percent(values[0])) · System \(Format.percent(values.count > 1 ? values[1] : 0))"
         }
 
+        drawHeading("Temperature", y: y + 106)
+        let names = module.heatLineNames
+        let colors = Array([Palette.accent, Palette.third, Palette.second].prefix(names.count))
+        let heatPoints = module.heatGraph?.shown(range, now: now) ?? []
+        let heatChart = NSRect(x: left, y: y + 128, width: contentWidth, height: 44)
+        let heatXs = drawTemperatureGraph(heatPoints, colors: colors, range: range, now: now, in: heatChart,
+                                          missing: module.hasTemperature == false)
+        if names.count > 1 {
+            let groups = module.temperature?.groups ?? []
+            drawLegend(names.indices.map { index in
+                let value = index < groups.count ? groups[index].map(Format.celsius) : nil
+                return ("\(names[index]) \(value ?? "–")", colors[index])
+            }, y: y + 179)
+        } else {
+            drawLegend([("Now \(module.temperature.map { Format.celsius($0.average) } ?? "–")", Palette.accent)], y: y + 179)
+            if let highest = heatPoints.compactMap({ $0.values.first }).max() {
+                PanelDrawing.text("Highest \(Format.celsius(highest))", x: right, y: y + 179, font: PanelDrawing.captionFont,
+                                  color: .secondaryLabelColor, align: .right)
+            }
+        }
+        // Its label goes above it, over the heading: below, it would hang out of the card.
+        drawHover(over: heatChart, xs: heatXs, times: heatPoints.map(\.time)) { index in
+            let values = heatPoints[index].values
+            return values.indices.map { "\(names.count == values.count ? names[$0] : "Temperature") \(Format.celsius(values[$0]))" }
+                .joined(separator: " · ")
+        }
+
         // Card 3: every core, by group, each bar coloured by its own use (like the core-bars icon;
         // until 2026-12-05 both took the CPU temperature's colour and stayed orange).
-        y += 104 + 8
+        y += 200 + 8
         let coresHeight = Self.coresHeight(groupCount)
         card(top: y, height: coresHeight)
         for (index, cores) in module.coresByGroup.enumerated() {

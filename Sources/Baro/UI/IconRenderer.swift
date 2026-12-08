@@ -127,7 +127,9 @@ enum IconRenderer {
     /// show, so nothing beside it moves. Plain: black or white text and frame (a template), no pill.
     static func networkSpeeds(up: Double, down: Double, plain: Bool) -> NSImage {
         let arrowWidth = ceil(NSAttributedString(string: "↓ ", attributes: [.font: speedFont]).size().width)
-        let widest = ["999 KB/s", "999 MB/s", "9.9 MB/s", "9.9 GB/s"].map {
+        let samples = Settings.networkInBytes ? ["999 KB/s", "999 MB/s", "9.9 MB/s", "9.9 GB/s"]
+                                              : ["999 Kbit/s", "999 Mbit/s", "9.9 Mbit/s", "9.9 Gbit/s"]
+        let widest = samples.map {
             ceil(NSAttributedString(string: $0, attributes: [.font: speedFont]).size().width)
         }.max() ?? 40
         let inset: CGFloat = 4   // room around the text inside the frame

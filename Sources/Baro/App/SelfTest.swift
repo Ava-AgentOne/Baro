@@ -21,17 +21,40 @@ enum SelfTest {
         print("Login   open at login \(LoginItem.isEnabled ? "on" : "off") (for this copy of the app)")
 
         let started = Date()
-        let temperatures = Temperatures(modelIdentifier: profile.modelIdentifier)
+        let temperatures = Temperatures(profile: profile)
         temperatures.discoverNow()
         let counts = ThermalPart.allCases.map { "\($0.rawValue) \(temperatures.sensorCount($0))" }.joined(separator: ", ")
         print(String(format: "Sensors %@ (found in %.2f s)", counts, Date().timeIntervalSince(started)))
+        let groupNames = profile.coreGroups.map(\.name)
+        func byGroup(_ values: [Double?]) -> String {
+            values.indices.map { index in
+                let name = index < groupNames.count ? groupNames[index] : "group \(index)"
+                return "\(name) " + (values[index].map { String(format: "%.1f°", $0) } ?? "–")
+            }.joined(separator: ", ")
+        }
+        print("        CPU graph lines: \(temperatures.cpuLines.map(String.init) ?? "not known yet")")
         for part in ThermalPart.allCases {
             let readStart = Date()
             if let reading = temperatures.read(part) {
                 print(String(format: "        %@: average %.1f°, hottest %.1f° (%d sensors, read in %.1f ms)",
                              part.rawValue, reading.average, reading.hottest, reading.sensors,
                              Date().timeIntervalSince(readStart) * 1000))
+                if !reading.groups.isEmpty { print("          by core group: " + byGroup(reading.groups)) }
+                // The few sensors read for the graphs while the menu is closed (2026-12-08).
+                if part == .cpu || part == .gpu, let light = temperatures.readForGraph(part) {
+                    print(String(format: "          menu closed: average %.1f° from %d sensors", light.average, light.sensors)
+                          + (light.groups.isEmpty ? "" : "; " + byGroup(light.groups)))
+                }
             }
+        }
+
+        // The fans (2026-12-08): each one's speed and range, straight from the SMC.
+        if let fans = FanSensor().read() {
+            print("Fans    " + fans.enumerated().map { index, fan in
+                String(format: "fan %d %.0f rpm (lowest %.0f, top %.0f)", index + 1, fan.rpm, fan.lowest, fan.top)
+            }.joined(separator: "; "))
+        } else {
+            print("Fans    none found")
         }
 
         if let frequency = CPUFrequency() {
@@ -123,7 +146,7 @@ enum SelfTest {
                           "signal \(details.signal) dBm (\(details.quality)), noise \(details.noise) dBm, " +
                           "Tx rate \(Format.linkSpeed(bitsPerSecond: details.transmitRate * 1_000_000))")
                 }
-                let apps = network.details.busiestApps.map { "\($0.name) \(Format.rate($0.networkIn + $0.networkOut))" }
+                let apps = network.details.busiestApps.map { "\($0.name) \(Format.networkRate($0.networkIn + $0.networkOut))" }
                 print(String(format: "Net apps %@ (nettop + Wi-Fi + grouping %.0f ms)",
                              apps.isEmpty ? "none busy" : apps.joined(separator: ", "), took))
             }
@@ -220,7 +243,7 @@ enum SelfTest {
         renderPanel(RAMPanelView(module: memory), name: "ram-panel", folder: folder)
 
         // The CPU, SSD and GPU panels, after a few seconds of readings.
-        let temperatures = Temperatures(modelIdentifier: profile.modelIdentifier)
+        let temperatures = Temperatures(profile: profile)
         temperatures.discoverNow()
         let cpu = CPUModule(profile: profile, temperatures: temperatures)
         let disk = StorageModule(temperatures: temperatures)
@@ -236,6 +259,15 @@ enum SelfTest {
         gpu.showSampleHistory(samplePattern(29, base: 0.04, wobble: 0.01, bursts: [(0.3, 0.38, 0.08), (0.7, 0.22, 0.06)]),
                               endingAt: sampleEnd)
         gpu.graph = sampleGraph([(0.04, 0.01, [(0.3, 0.38, 0.08), (0.7, 0.22, 0.06)])])
+        // Made-up temperatures (2026-12-08) that warm with the made-up use above: one line per core
+        // group where this Mac's sensors are tied to its groups, else one.
+        let heatLines: [(base: Double, wobble: Double, bursts: [(at: Double, height: Double, width: Double)])] = [
+            (50, 0.8, [(0.15, 9, 0.05), (0.5, 7, 0.035), (0.78, 21, 0.04)]),
+            (46, 0.6, [(0.15, 4, 0.05), (0.5, 3, 0.035), (0.78, 11, 0.045)]),
+            (43, 0.5, [(0.15, 2, 0.05), (0.5, 2, 0.035), (0.78, 6, 0.045)]),
+        ]
+        cpu.showSampleHeat(sampleGraph(Array(heatLines.prefix(temperatures.cpuLines ?? 1))))
+        gpu.heatGraph = sampleGraph([(41, 0.7, [(0.3, 15, 0.09), (0.7, 9, 0.07)])])
         for _ in 0..<10 {
             Thread.sleep(forTimeInterval: 0.5)
             cpu.sample(.menu)   // speed: first call starts the window, a later one fills it
@@ -273,21 +305,34 @@ enum SelfTest {
                            apps: sampleEnergyApps)
         renderPanel(BatteryPanelView(module: battery), name: "battery-panel", folder: folder)
 
+        // The Fans panel (2026-12-08), made up too: two fans like this MacBook's, at work.
+        let fans = FansModule(temperatures: temperatures)
+        fans.showSample([FanReading(rpm: 2840, lowest: 1350, top: 5349), FanReading(rpm: 3050, lowest: 1350, top: 5777)],
+                        graph: sampleGraph([(1450, 60, [(0.45, 2600, 0.08), (0.97, 1500, 0.05)])]))
+        renderPanel(FansPanelView(module: fans), name: "fans-panel", folder: folder)
+
         // Each panel again with the pointer resting on its graph (2026-12-07): the reading under it,
         // and its time.
         let hovered: [(CardPanelView, String)] = [
             (RAMPanelView(module: memory), "ram-panel"), (CPUPanelView(module: cpu), "cpu-panel"),
             (SSDPanelView(module: disk), "ssd-panel"), (GPUPanelView(module: gpu), "gpu-panel"),
-            (NetworkPanelView(module: network), "network-panel"), (BatteryPanelView(module: battery), "battery-panel"),
+            (NetworkPanelView(module: network), "network-panel"), (FansPanelView(module: fans), "fans-panel"),
+            (BatteryPanelView(module: battery), "battery-panel"),
         ]
         for (panel, name) in hovered {
             panel.renderHover = 0.7
             renderPanel(panel, name: "\(name)-hover", folder: folder)
         }
+        // The temperature graphs (2026-12-08), the pointer resting on them.
+        for (panel, name) in [(CPUPanelView(module: cpu), "cpu-panel"), (GPUPanelView(module: gpu), "gpu-panel")] as [(CardPanelView, String)] {
+            panel.renderHover = 0.78
+            panel.renderHoverChart = 1
+            renderPanel(panel, name: "\(name)-hover-heat", folder: folder)
+        }
 
         // The main menu: its pieces stacked the way the menu shows them.
         var pieces: [NSView] = [MenuHeaderView(title: profile.modelName, subtitle: profile.summaryLine), MenuSeparatorView()]
-        for module in [cpu, memory, disk, gpu, network, battery] as [TelemetryModule] {
+        for module in [cpu, memory, disk, gpu, network, fans, battery] as [TelemetryModule] {
             pieces.append(MenuRowView(title: module.title, icon: module.rowIcon, summary: module.row))
         }
         pieces += [MenuSeparatorView(),

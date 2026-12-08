@@ -21,6 +21,8 @@ final class GPUModule: TelemetryModule {
     private(set) var history = History(capacity: 30)
     /// Use for the panel's graph, up to a day, saved across restarts.
     var graph = HistoryStore.shared.series("gpu", channels: 1)
+    /// The temperature for the panel's second graph, the same way (2026-12-08).
+    var heatGraph = HistoryStore.shared.series("gpu-temperature", channels: 1)
 
     private var zeroStreak = 0
     private var lastTemperatureRead: Date?
@@ -34,8 +36,12 @@ final class GPUModule: TelemetryModule {
     }
 
     func sample(_ level: SampleLevel) {
-        if level >= .menu, lastTemperatureRead.map({ Date().timeIntervalSince($0) >= 1.9 }) ?? true {
-            temperature = temperatures?.read(.gpu)
+        // Temperature: every 2 s while the menu is open; every 4 s while it is closed (since
+        // 2026-12-08, for the graph), then six of its sensors (`readForGraph`).
+        let sinceTemperature = lastTemperatureRead.map { Date().timeIntervalSince($0) } ?? .infinity
+        if sinceTemperature >= (level >= .menu ? 1.9 : 3.9) {
+            temperature = level >= .menu ? temperatures?.read(.gpu) : temperatures?.readForGraph(.gpu)
+            if let temperature { heatGraph.add([temperature.average]) }
             lastTemperatureRead = Date()
         }
         guard let reading = stats.read() else { return }
@@ -66,6 +72,12 @@ final class GPUModule: TelemetryModule {
     /// Average use over the history (up to 2 minutes).
     var recentAverage: Double? {
         history.values.isEmpty ? nil : history.values.reduce(0, +) / Double(history.values.count)
+    }
+
+    /// Whether this Mac's GPU has temperature sensors Baro knows (nil: still looking).
+    var hasTemperature: Bool? {
+        guard let temperatures, temperatures.isDiscovered else { return temperatures == nil ? false : nil }
+        return temperatures.sensorCount(.gpu) > 0
     }
 
     var row: RowSummary {

@@ -75,8 +75,10 @@ class CardPanelView: NSView {
     /// small inset (`PanelDrawing.lineChart`, `lines`), bars sit in equal slots (`mirroredBars`).
     enum ChartLayout { case line, bars }
 
-    /// `--render` only: draws every graph as if the pointer rested this far across it (0–1).
+    /// `--render` only: draws a graph as if the pointer rested this far across it (0–1): the
+    /// panel's first graph, or the one numbered `renderHoverChart` (0 first).
     var renderHover: CGFloat?
+    var renderHoverChart = 0
     private var hoverPoint: NSPoint?
     /// The graphs drawn last time (where each reading sits), so a move of the pointer redraws
     /// only when the reading under it changes.
@@ -207,6 +209,7 @@ class CardPanelView: NSView {
         hoverTargets.append((rect, xs))
         let x: CGFloat
         if let renderHover {
+            guard chart == renderHoverChart else { return }
             x = rect.minX + renderHover * rect.width
         } else if let point = hoverPoint, rect.insetBy(dx: -4, dy: -6).contains(point) {
             x = point.x
@@ -254,6 +257,49 @@ class CardPanelView: NSView {
         formatter.setLocalizedDateFormatFromTemplate("EEEjm")
         return formatter
     }()
+
+    // MARK: Temperature graphs (asked for 2026-12-08; pictures in Design/temperature)
+
+    /// The temperature graphs' fixed scale: 30° at the bottom, 110° at the top.
+    static let heatScale = (low: 30.0, high: 110.0)
+
+    /// Temperatures (°C) over the chosen time on the fixed scale, one line per channel, with a
+    /// dashed line at 80°, where the temperature dot turns amber. Returns where each reading sits
+    /// (for `drawHover`). `missing`: the Mac has no sensor Baro knows, said in the graph's place.
+    @discardableResult
+    func drawTemperatureGraph(_ points: [GraphSeries.Point], colors: [NSColor], range: GraphRange, now: Date,
+                              in chart: NSRect, missing: Bool = false) -> [CGFloat] {
+        let scale = Self.heatScale
+        let inner = chart.insetBy(dx: 5, dy: 4)
+        let warmY = (inner.maxY - CGFloat((Heat.warm - scale.low) / (scale.high - scale.low)) * inner.height).rounded() + 0.5
+        let guide = NSBezierPath()
+        guide.move(to: NSPoint(x: chart.minX, y: warmY))
+        guide.line(to: NSPoint(x: chart.maxX - 22, y: warmY))
+        guide.setLineDash([3, 3], count: 2, phase: 0)
+        guide.lineWidth = 1
+        Palette.amber.withAlphaComponent(0.7).setStroke()
+        guide.stroke()
+        PanelDrawing.text("\(Int(Heat.warm))°", x: chart.maxX, y: warmY - 6.5, font: NSFont.systemFont(ofSize: 9, weight: .semibold),
+                          color: Palette.amber, align: .right)
+        if missing {
+            PanelDrawing.text("No temperature sensor found", x: chart.midX, y: chart.midY - 7, font: PanelDrawing.captionFont,
+                              color: .secondaryLabelColor, align: .center)
+        }
+        let scaled = points.map { point in
+            GraphSeries.Point(time: point.time, values: point.values.map { ($0 - scale.low) / (scale.high - scale.low) })
+        }
+        return PanelDrawing.timeLines(scaled, channels: colors.enumerated().map { ($0.offset, $0.element) }, range: range,
+                                      now: now, in: chart, wash: Palette.wash, baseline: .separatorColor)
+    }
+
+    /// "● User 9%   ● System 4%": a dot and grey words for each line of a graph, left to right.
+    func drawLegend(_ items: [(text: String, color: NSColor)], y: CGFloat) {
+        var x = left
+        for item in items {
+            PanelDrawing.dot(x: x, centerY: y + 7, color: item.color)
+            x += 12 + PanelDrawing.text(item.text, x: x + 12, y: y, font: PanelDrawing.captionFont, color: .secondaryLabelColor) + 14
+        }
+    }
 
     /// "Temperature ...... ● 46° · hottest 52°", the dot coloured by heat.
     func drawTemperature(_ reading: TemperatureReading?, y: CGFloat) {

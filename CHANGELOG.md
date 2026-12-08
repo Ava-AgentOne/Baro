@@ -4,6 +4,13 @@ One section per version, newest first. `release.sh` takes the "- " lines under a
 heading as the notes that the update window and the release page show, so they are written
 for the people who use Baro.
 
+## 0.11.0
+
+- A Fans row on Macs with fans, above Battery: their speed, or Off while they rest. Its panel shows each fan against its top speed, the speed over time, and the CPU and GPU temperatures.
+- The CPU and GPU panels now show the temperature over time, under the use graph and on the same 5m to 1d switch. On Macs with Super and Performance cores (such as the M5 Pro) the CPU has a line for each.
+- On those Macs the CPU temperature now counts the Performance cores too; until now it came from the Super cores alone.
+- Network speeds now show in Kbit/s and Mbit/s. To go back to KB/s and MB/s: Settings › Menu and panels › Network speeds in (the speeds beside the icon follow it too).
+
 ## 0.10.0
 
 - A Battery row on MacBooks: the charge and what it's doing, green on the charger, blue on battery and red from 20% down. Its panel shows the time left, the battery's temperature, the charge over time, where the power goes, its health and the apps using the most energy.

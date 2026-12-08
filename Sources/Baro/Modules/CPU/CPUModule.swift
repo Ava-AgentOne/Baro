@@ -23,6 +23,10 @@ final class CPUModule: TelemetryModule {
     /// User and system use for the panel's graph, up to a day, saved across restarts.
     var graph = HistoryStore.shared.series("cpu", channels: 2)
     private(set) var temperature: TemperatureReading?
+    /// The temperature for the panel's graph, up to a day, saved across restarts (2026-12-08): one
+    /// line per core group where the sensors are tied to the groups (M5 Pro: Super, Performance),
+    /// else one for the whole CPU. Made once the sensors are found.
+    private(set) var heatGraph: GraphSeries?
     /// Average speed while working, over the whole CPU and per core group (nil: unknown).
     private(set) var speed: Double?
     private(set) var groupSpeeds: [Double?] = []
@@ -47,10 +51,12 @@ final class CPUModule: TelemetryModule {
 
     func sample(_ level: SampleLevel) {
         readUsage()
-        // Temperature: every 2 s while the menu is open. The icon no longer needs it (since
-        // 2026-12-05 the core bars are coloured by each core's use), so none with the menu closed.
-        if level >= .menu, lastTemperatureRead.map({ Date().timeIntervalSince($0) >= 1.9 }) ?? true {
-            temperature = temperatures?.read(.cpu)
+        // Temperature: every 2 s while the menu is open; every 4 s while it is closed (since
+        // 2026-12-08, for the graph), then every sensor at once (`readForGraph`).
+        let sinceTemperature = lastTemperatureRead.map { Date().timeIntervalSince($0) } ?? .infinity
+        if sinceTemperature >= (level >= .menu ? 1.9 : 3.9) {
+            temperature = level >= .menu ? temperatures?.read(.cpu) : temperatures?.readForGraph(.cpu)
+            if let temperature { record(temperature) }
             lastTemperatureRead = Date()
         }
         // Speed: every 2 s while the menu is open. The first reading after opening only starts
@@ -62,6 +68,30 @@ final class CPUModule: TelemetryModule {
         if level == .panel {
             processes.refresh { [weak self] in self?.onAppsUpdated?() }
         }
+    }
+
+    /// Adds a temperature to the graph: each core group's, or the whole CPU's average.
+    private func record(_ reading: TemperatureReading) {
+        guard let lines = temperatures?.cpuLines else { return }
+        if heatGraph?.channels != lines {
+            heatGraph = HistoryStore.shared.series("cpu-temperature", channels: lines)
+        }
+        let values = lines == 1 ? [reading.average] : reading.groups.compactMap { $0 }
+        if values.count == lines { heatGraph?.add(values) }
+    }
+
+    /// What each line of the temperature graph is: the core groups' names, or "Temperature".
+    var heatLineNames: [String] {
+        guard let channels = heatGraph?.channels ?? temperatures?.cpuLines, channels > 1, channels == groups.count else {
+            return ["Temperature"]
+        }
+        return groups.map(\.name)
+    }
+
+    /// Whether this Mac's CPU has temperature sensors Baro knows (nil: still looking).
+    var hasTemperature: Bool? {
+        guard let temperatures, temperatures.isDiscovered else { return temperatures == nil ? false : nil }
+        return temperatures.sensorCount(.cpu) > 0
     }
 
     /// Busy-weighted averages: a cluster that worked longer counts for more.
@@ -145,5 +175,10 @@ extension CPUModule {
     /// graph (a fresh process has only a few seconds of its own). Like the sample apps.
     func showSampleGraph(_ graph: GraphSeries) {
         self.graph = graph
+    }
+
+    /// `--render` only: made-up temperatures, one channel per core group.
+    func showSampleHeat(_ graph: GraphSeries) {
+        heatGraph = graph
     }
 }

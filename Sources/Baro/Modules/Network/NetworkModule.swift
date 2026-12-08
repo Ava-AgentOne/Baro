@@ -103,8 +103,8 @@ final class NetworkModule: TelemetryModule {
         // The bar: how much of the connection's own speed is in use.
         let link = Double(connection.linkBitsPerSecond) / 8
         let fraction = link > 0 ? min(1, max(downRate, upRate) / link) : 0
-        return RowSummary(value: Format.rate(downRate),
-                          detail: "↑ \(Format.rate(upRate)) · \(connection.kind.rawValue)", fraction: fraction)
+        return RowSummary(value: Format.networkRate(downRate),
+                          detail: "↑ \(Format.networkRate(upRate)) · \(connection.kind.rawValue)", fraction: fraction)
     }
 
     func makePanelView() -> NSView? {

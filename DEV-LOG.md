@@ -53,7 +53,11 @@ a test release first, then promoted.
       open: which macOS the friends' Macs run (Baro asks for 14 or newer).*
 - [x] **Network** (2026-12-07, 0.9.0, released the same day).
 - [x] **Battery** (2026-12-07, 0.10.0, released the same day).
-- [ ] **Later, one new block each:** Fans, Power (watts), Neural Engine.
+- [x] **Temperature graphs** for the CPU and GPU (asked 2026-12-08, before Fans and the Neural
+      Engine): his pick, option 1, built the same day (0.11.0, not committed yet).
+- [x] **Fans** (2026-12-08): pictures approved with one change (the row above Battery), built into
+      0.11.0 the same day (not committed yet). The Neural Engine is dropped: "no need for the NPU".
+- [ ] **Later:** Power (watts).
 - [ ] **Mac Studio day:** install it, check that its core groups and sensors appear by
       themselves, add its sensor names to the table.
 
@@ -1373,3 +1377,176 @@ them.
 GitHub's newest release. The feed every copy reads serves exactly the `latest.json` signed here,
 the release holds the disk image, the zip and the feed, and this Mac's copy is offered nothing.
 Friends' copies offer 0.10.0 at their next check.
+
+## 2026-12-08 — CPU and GPU temperature graphs: pictures first
+
+**Request:** "before adding the fan and NPU, i want add another graph for CPU and GPU temp, i am
+not sure if ram have it".
+
+**What the sensors measure** (checked on this Mac before drawing):
+
+- **Memory:** no temperature of its own. Neither the SMC nor macOS's other list of sensors (the
+  one with "PMU tdie", "NAND CH0 temp" and "gas gauge battery") has anything named for the memory,
+  which sits inside the chip's package. Seven SMC sensors (`TfC*`) warmed the most while six cores
+  copied memory as fast as they could, but nothing says what they measure, so Baro doesn't show
+  them as the memory's.
+- **The CPU has two sets of sensors.** Loading the core groups one at a time:
+  - The 23 `Tp` sensors follow the 6 Super cores: +13 °C in 3 s with only those cores busy, while
+    `Tm` rose 2.
+  - The 40 `Tm` sensors follow the 12 Performance cores: +12 °C in 3 s once those worked too.
+  - Until now Baro's CPU temperature came from `Tp` alone, so the Performance cores were left out.
+- **Cost:** one sensor read takes about 0.2 ms, but only 0.02 ms of it is Baro's own processor
+  time (the rest is waiting for the chip's controller). A day of history means reading them with
+  the menu closed too; that should cost very little, to be measured once built.
+
+**Pictures:** `Design/temperature/temperature-light.png` and `temperature-dark.png`, drawn by
+`draw_temperature_screens.swift` with Baro's own drawing code (made-up readings and apps):
+
+1. (my pick) The temperature graph under the use graph, in the same card, with one switch for both.
+   The CPU gets one line per core group, the GPU one line. The scale is fixed at 30–110°, with a
+   dashed line at 80°, where the temperature dot turns amber. Pointing at it shows both readings.
+2. The same graph on a card of its own, with its own switch.
+
+**Open:** his pick, then the build. The build also brings the Performance cores' sensors into the
+CPU temperature, the menu row's included.
+
+## 2026-12-08 — Temperature graphs built (0.11.0)
+
+**Request:** "Build option 1".
+
+**What changed:**
+
+- **CPU and GPU panels:** a temperature graph under the use graph, in the same card, drawn as
+  approved:
+  - It uses the same 5m · 1h · 12h · 1d switch as the use graph.
+  - The scale is fixed at 30–110°, with a dashed amber line at 80°.
+  - The CPU has a blue line for the Super cores and a green one for the Performance cores, with
+    each group's temperature under the graph. The GPU has one line, with "Now" and the graph's
+    highest point.
+  - Pointing at a temperature graph shows its readings and time **above** the graph. The only change
+    from the picture: below the graph, the label hung out of the card.
+- **The CPU temperature now counts the Performance cores.** On Macs with Performance (M) cores, Baro
+  reads their 40 `Tm` sensors along with the 23 `Tp`. The menu row and the panel's temperature line
+  show the average and the hottest of all 63. On other Macs the CPU stays one line. The remembered
+  sensor list moved to a new version, so every Mac looks again; the old list is removed.
+- **With the menu closed**, Baro reads the temperatures every 4 s for the graphs:
+  - The CPU reads every sensor. Under load, six or a dozen of them strayed up to 2° from the full
+    average.
+  - The GPU reads six sensors, which agree within 0.2°.
+  - They are saved with the other graphs, so restarts and updates keep them.
+- Version 0.11.0 (build 25), with two lines in CHANGELOG.
+
+**Checked:**
+
+- `--selftest` against a raw read of every sensor:
+  - CPU: 41.0° (Super 41.2°, Performance 40.8°); the raw read a moment later gave 41.3°
+    (41.7° and 41.0°).
+  - GPU: 40.6°, against 40.7° raw.
+- Under load, the right group warmed:
+  - With six busy threads, which macOS puts on the Super cores: Super 57.7°, Performance 45.3°.
+  - With all 18 cores busy: 62.3° and 62.5°.
+- `--render`: the CPU and GPU panels in light and dark, with the pointer on each graph. Looked at.
+- Installed in /Applications as 0.11.0. The remembered list holds 111 sensors (63 for the CPU).
+- **Cost with the menu closed** (`ps -o time=` over 90 s; his settings: core bars, network speeds in
+  the menu bar, 2-s refresh):
+  - 0.10.0, after running 29 hours: 0.76% of one core, 96 MB.
+  - 0.11.0, 2½ minutes after starting: 0.68%, 60 MB.
+  - The difference is within run-to-run variation: the temperature readings cost too little to
+    show. Each CPU pass is 63 reads of 0.02 ms of processor time.
+- `graphs.json`, saved 5 minutes after the start, holds both new graphs: the CPU's with two lines, the
+  GPU's with one. Each has 59 readings in the last 5 minutes, all taken with the menu closed.
+
+**Open:** his look at the real panels (the tools can't open the menus on this Mac). Then commit,
+README and release when he asks.
+
+## 2026-12-08 — Fans: pictures, then built (0.11.0)
+
+**Request:** after "ok now what is next": "i like the fan no need for the NPU". So the Neural
+Engine is off the list, and Fans came next, pictures first.
+
+**What the fans report** (checked before drawing):
+
+- The SMC gives the number of fans (`FNum`: 2 here) and, for each, its speed (`F0Ac`, `F1Ac`), its
+  lowest speed (`F0Mn`, 1,350 for both) and its top speed (`F0Mx`: 5,349 and 5,777). All are read
+  without admin rights.
+- In light use both fans stop (0 rpm). After a load they turn at about 1,350 and 1,460.
+- Each read costs about 0.02 ms of processor time.
+
+**Pictures:** `Design/fans/fans-light.png` and `fans-dark.png`.
+
+- **The row:** the fans' average speed in rpm, with how close they are to their top speed. It says
+  "Off" while they rest, and "their lowest speed" when they turn slowly. The bar turns amber from
+  70% of top speed and red from 90%, like the other rows.
+- **The panel:** the speed now on a dial, each fan against its own top speed, the speed over the
+  chosen time (on the same switch as the other graphs), and the CPU and GPU temperatures that drive
+  the fans.
+- The first drawing gave each fan its own line, but they lay on top of each other, so the graph
+  shows their average.
+
+**Approved** with one change: "looks great, move it above the battery in the main panel". The
+picture was redrawn that way.
+
+**Built** (still 0.11.0, which isn't released yet; build 26):
+
+- A fan reader (`FanSensor`) and a Fans row above Battery, with its panel. The row is hidden on a
+  Mac without fans.
+- With the menu closed, the fans are read every 4 s for the graph, which is saved like the others
+  (`fans` in `graphs.json`).
+- The panel's temperatures are the ones the CPU and GPU rows already read (`Temperatures.current`),
+  so no row reads another's.
+- Baro only reads the fans; it never changes their speed.
+
+**Checked:**
+
+- `--selftest` against a raw read: both fans off, lowest 1,350, tops 5,349 and 5,777: the same
+  figures. The row said "Off · 2 fans · resting, the Mac is cool".
+- Under load (all 18 cores for 50 s) the fans came on after about 40 s:
+  - Baro read 1,349 and 1,455 rpm; the raw read a moment later gave 1,348 and 1,461.
+  - The row said "1,400 rpm · 2 fans · their lowest speed".
+- `--render`: the panel, light and dark, with the pointer on the graph, and the menu with Fans above
+  Battery. Looked at.
+
+## 2026-12-08 — Network speeds in bits, with a choice in Settings (0.11.0)
+
+**Request** (while the Fans build was being measured): "in the network make the speed in Kbit and
+Mbit, and an option in setting to switch between them". A change of units and one new setting on
+screens that already exist, so it was built straight away, as with the speeds-in-the-menu-bar
+switch.
+
+**What changed** (build 27):
+
+- **Every network speed is in bits now:** "850 Kbit/s", "9.6 Mbit/s", "124 Mbit/s", "1.2 Gbit/s",
+  counted in steps of 1,000, as networks are. That covers:
+  - the row and its upload line;
+  - the panel's two big numbers, the graph's peak and the pointer's label;
+  - the busiest apps;
+  - the speeds beside the icon, and what VoiceOver reads for the icon.
+- **The choice:** Settings › Menu and panels › "Network speeds in": "Kbit/s, Mbit/s" (the default)
+  or "KB/s, MB/s" (`networkInBytes`). The speeds beside the icon follow it too.
+- **The SSD's read and write speeds stay in bytes.**
+- **Widths:**
+  - The speeds beside the icon are sized for the widest speed in the chosen unit, so in bits that
+    item is a few points wider.
+  - In the panel, a long speed ("680 Kbit/s") shrinks a little where it wouldn't fit its half of the
+    card.
+  - The row's upload line is cut short with "…" rather than run into the number, as before.
+
+**Checked:** `--render` in bits (the menu, the panel, the speeds beside the icon, Settings) and once
+in bytes, set for that run only (`-networkInBytes YES`; nothing saved): the speeds beside the icon
+were back to "85 KB/s" at their old width.
+
+**Cost of the Fans row and the new units** (`ps -o time=` over 90 s, about 4 minutes after each
+start, his settings):
+
+- Build 26 (Fans): 0.83% of one core.
+- Build 27 (units): 2.51% in the first run, then 0.74% in a second run straight after.
+- A 10-second profile between the two runs found Baro idle, so the high first run most likely
+  covered him using the menu and its panels (he was looking at the network speeds then).
+- With the menu closed it stays where 0.10.0 was (0.76%). Memory: a footprint of 59 MB after the
+  menu had been opened. The larger `ps` figure, 128 MB, also counts shared system libraries.
+- The saved history holds the new `fans` graph (61 readings in the last 5 minutes, all 0 rpm: the
+  fans were resting).
+
+**Committed and pushed** on his word ("Commit and push"): 0.11.0 (build 27) is on GitHub's `main`,
+not released (no test release yet; friends' copies are offered nothing). Before it:
+`Scripts/test-update.sh`: 19 passed, and a scan of the changes found nothing personal.

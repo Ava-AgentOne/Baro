@@ -62,6 +62,7 @@ enum Format {
     /// The menu bar's network speeds: never more than three digits, so the item keeps one
     /// width. "0 KB/s", "85 KB/s", "1.2 MB/s", "12 MB/s", "940 MB/s", "1.1 GB/s"
     static func shortRate(_ bytesPerSecond: Double) -> String {
+        guard Settings.networkInBytes else { return bitRate(bytesPerSecond * 8) }
         let value = max(0, bytesPerSecond)
         if value < 999_500 { return "\(Int((value / 1000).rounded())) KB/s" }
         if value < 9_950_000 { return String(format: "%.1f MB/s", value / 1_000_000) }
@@ -70,6 +71,24 @@ enum Format {
     }
 
     /// A network link's speed: "286 Mbit/s", "1.2 Gbit/s", "10 Gbit/s"
+    /// A network speed in the unit chosen in Settings: bits ("12.4 Mbit/s", the default since
+    /// 2026-12-08, on request) or bytes ("1.6 MB/s", `Settings.networkInBytes`). Disk speeds stay
+    /// in bytes (`rate`).
+    static func networkRate(_ bytesPerSecond: Double) -> String {
+        Settings.networkInBytes ? rate(bytesPerSecond) : bitRate(bytesPerSecond * 8)
+    }
+
+    /// "850 Kbit/s", "9.6 Mbit/s", "124 Mbit/s", "1.2 Gbit/s": steps of 1,000, as networks count, and
+    /// three digits at most, so it also fits the menu bar's fixed width (`shortRate`).
+    static func bitRate(_ bitsPerSecond: Double) -> String {
+        let value = max(0, bitsPerSecond)
+        if value < 999_500 { return "\(Int((value / 1000).rounded())) Kbit/s" }
+        if value < 9_950_000 { return String(format: "%.1f Mbit/s", value / 1_000_000) }
+        if value < 999_500_000 { return "\(Int((value / 1_000_000).rounded())) Mbit/s" }
+        if value < 9_950_000_000 { return String(format: "%.1f Gbit/s", value / 1_000_000_000) }
+        return "\(Int((value / 1_000_000_000).rounded())) Gbit/s"
+    }
+
     static func linkSpeed(bitsPerSecond: Double) -> String {
         let megabits = bitsPerSecond / 1_000_000
         if megabits < 999.5 { return "\(Int(megabits.rounded())) Mbit/s" }
@@ -79,6 +98,11 @@ enum Format {
     }
 
     /// "1,000", with this Mac's thousands separator
+    /// A fan's speed in turns a minute, to the nearest 10: "2,950".
+    static func rpm(_ value: Double) -> String {
+        count(Int((value / 10).rounded()) * 10)
+    }
+
     static func count(_ value: Int) -> String {
         NumberFormatter.localizedString(from: NSNumber(value: value), number: .decimal)
     }
