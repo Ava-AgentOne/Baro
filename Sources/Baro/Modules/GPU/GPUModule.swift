@@ -97,6 +97,11 @@ final class GPUModule: TelemetryModule {
 }
 
 extension GPUModule {
+    /// `--render` only: a made-up temperature now, to fit the made-up graph.
+    func showSampleTemperature(_ reading: TemperatureReading) {
+        temperature = reading
+    }
+
     /// `--render` only: made-up use before the live readings (see CPUModule.showSampleHistory).
     func showSampleHistory(_ use: [Double], endingAt end: Date = Date()) {
         var time = end.addingTimeInterval(-4 * Double(use.count))

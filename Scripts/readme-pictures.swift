@@ -10,7 +10,7 @@
 //                                               network speeds), the CPU panel beside it and the
 //                                               pointer resting on its graph
 //   panels-light.png, panels-dark.png           the memory, SSD and GPU panels, and under them the
-//                                               network and battery panels
+//                                               network, fans and battery panels
 // and copies the app icon, the menu bar icons and the Settings window.
 
 import AppKit
@@ -214,9 +214,9 @@ for look in looks {
     }
 }
 
-// The memory, SSD and GPU panels in a row, the network and battery panels under them.
+// The memory, SSD and GPU panels in a row, the network, fans and battery panels under them.
 for look in looks {
-    let rows = [["ram-panel", "ssd-panel", "gpu-panel"], ["network-panel", "battery-panel"]]
+    let rows = [["ram-panel", "ssd-panel", "gpu-panel"], ["network-panel", "fans-panel", "battery-panel"]]
         .map { $0.map { load("\($0)-\(look.name).png") } }
     let margin: CGFloat = 36, gap: CGFloat = 28
     let rowWidth = { (row: [Picture]) in row.reduce(0) { $0 + $1.size.width } + gap * CGFloat(row.count - 1) }

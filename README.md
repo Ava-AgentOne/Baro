@@ -6,7 +6,7 @@
 
 <p align="center">
   A small system monitor that lives in your Mac's menu bar.<br>
-  CPU, memory, SSD, GPU, network and battery at a glance, with a detailed panel for each.
+  CPU, memory, SSD, GPU, network, fans and battery at a glance, with a detailed panel for each.
 </p>
 
 <p align="center">
@@ -30,28 +30,31 @@
 
 Baro shows how hard your Mac is working, right in the menu bar. Its icon is a small live graph
 that rises and falls with the CPU, and it can show your network speed beside it. Click it to see
-the CPU, memory, SSD, GPU, network and, on a MacBook, the battery, each with its live number, then
-rest the pointer on any of them for the details.
+the CPU, memory, SSD, GPU, network, fans and, on a MacBook, the battery, each with its live number,
+then rest the pointer on any of them for the details.
 
 ## Features
 
 - **Live in the menu bar.** A moving graph of CPU use, or one bar for each core. Blue when calm,
   amber when busy (70% and up), red near the limit (90% and up). Your upload and download speed
   can sit beside it.
-- **Everything in one click.** Your Mac's model and chip, then CPU, memory, SSD, GPU, network and
-  battery, each with its number, a short line of details (temperature, speed, free space,
-  connection, time left) and a bar.
+- **Everything in one click.** Your Mac's model and chip, then CPU, memory, SSD, GPU, network, fans
+  and battery, each with its number, a short line of details (temperature, speed, free space,
+  connection, how hard the fans work, time left) and a bar.
 - **A panel for each.** Rest the pointer on a row and its panel opens beside the menu:
-  - **CPU:** use by apps and by the system, temperature, the last 2 minutes, every core by group
-    with its speed, the busiest apps, load and uptime.
+  - **CPU:** use by apps and by the system, and the temperature, each over time (on Macs with
+    Super and Performance cores, a temperature line for each kind), every core by group with its
+    speed, the busiest apps, load and uptime.
   - **Memory:** what the memory is used for and the memory pressure, memory used over time, the
     busiest apps and swap.
   - **SSD:** used and free space, temperature, the drive's own health report and how much has been
     written to it, reading and writing over the last 2 minutes, and the apps using the disk.
-  - **GPU:** use and its 2-minute average, temperature, the last 2 minutes and memory in use.
-  - **Network:** download and upload speed now and over the last 2 minutes, your connection (on
+  - **GPU:** use and its 2-minute average, use and temperature over time, and memory in use.
+  - **Network:** download and upload speed now and over time, your connection (on
     Wi-Fi its standard, band, signal and speed; on a cable its speed; your address on the network
     and whether a VPN is on) and the apps using the network most.
+  - **Fans** (Macs with fans): their speed, or Off while they rest; each fan against its top
+    speed, the speed over time, and the CPU and GPU temperatures that make them turn.
   - **Battery** (MacBooks): the charge and the time left, green on the charger, blue on battery
     and red from 20% down; the battery's temperature, the charge over time, where the power goes
     (from the charger, what the Mac uses, into or out of the battery), its health and cycles, and
@@ -76,10 +79,10 @@ rest the pointer on any of them for the details.
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/panels-dark.png">
-    <img src="docs/panels-light.png" width="848" alt="The memory, SSD and GPU panels, and under them the network and battery panels">
+    <img src="docs/panels-light.png" width="848" alt="The memory, SSD and GPU panels, and under them the network, fans and battery panels">
   </picture>
   <br>
-  <sub>The memory, SSD, GPU, network and battery panels. The CPU panel is in the picture at the top.</sub>
+  <sub>The memory, SSD, GPU, network, fans and battery panels. The CPU panel is in the picture at the top.</sub>
 </p>
 
 ## The menu bar icon
@@ -113,7 +116,7 @@ beside either style:
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/icon-graph-network-dark.png">
-    <img src="docs/icon-graph-network-light.png" width="381" alt="The moving graph icon with the network speeds beside it, enlarged">
+    <img src="docs/icon-graph-network-light.png" width="399" alt="The moving graph icon with the network speeds beside it, enlarged">
   </picture>
 </p>
 
@@ -140,6 +143,7 @@ Choose **Settings…** at the bottom of Baro's menu, or open Baro again from App
 - **Refresh:** how often the icon updates (every 1, 2 or 5 seconds). The open menu updates every
   second.
 - **Network speeds:** your upload and download speed beside the icon.
+- **Network speeds in:** Kbit/s and Mbit/s, or KB/s and MB/s, everywhere Baro shows them.
 - **Appearance:** automatic, light or dark, for the menu and the panels.
 - **Open Baro at login.**
 - **Software update:** check for new versions automatically, or check now.
@@ -175,6 +179,11 @@ purpose and frees it when apps need it.
 
 On macOS 26 and newer, check System Settings › Menu Bar and make sure Baro is allowed. On a
 crowded menu bar, macOS also hides icons that don't fit, for example behind the camera notch.
+
+#### Why do the fans show Off?
+
+Many Macs stop their fans completely when they are cool, for example a MacBook Pro in light use.
+Baro shows Off until they start turning again.
 
 #### Why doesn't Baro show my Wi-Fi network's name?
 

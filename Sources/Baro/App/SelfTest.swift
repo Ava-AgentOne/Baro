@@ -274,6 +274,13 @@ enum SelfTest {
             disk.sample(.menu)
             gpu.sample(.menu)
         }
+        // Made-up temperatures now, to fit the made-up graphs (2026-12-08): the live ones, from a Mac
+        // warmed by the rendering, gave the GPU "Now 69°" beside "Highest 56°".
+        var cpuHeat = TemperatureReading(average: 48, hottest: 53, sensors: 63)
+        if let lines = temperatures.cpuLines, lines > 1 { cpuHeat.groups = Array([50.6, 46.2, 43.0].prefix(lines)) }
+        let gpuHeat = TemperatureReading(average: 42, hottest: 43, sensors: 42)
+        cpu.showSampleTemperature(cpuHeat)
+        gpu.showSampleTemperature(gpuHeat)
         cpu.processes.showSample(sampleApps)
         disk.processes.showSample(sampleApps)
         disk.sample(.panel)   // reads the SSD health report
@@ -308,7 +315,8 @@ enum SelfTest {
         // The Fans panel (2026-12-08), made up too: two fans like this MacBook's, at work.
         let fans = FansModule(temperatures: temperatures)
         fans.showSample([FanReading(rpm: 2840, lowest: 1350, top: 5349), FanReading(rpm: 3050, lowest: 1350, top: 5777)],
-                        graph: sampleGraph([(1450, 60, [(0.45, 2600, 0.08), (0.97, 1500, 0.05)])]))
+                        graph: sampleGraph([(1450, 60, [(0.45, 2600, 0.08), (0.97, 1500, 0.05)])]),
+                        temperatures: (cpuHeat, gpuHeat))
         renderPanel(FansPanelView(module: fans), name: "fans-panel", folder: folder)
 
         // Each panel again with the pointer resting on its graph (2026-12-07): the reading under it,

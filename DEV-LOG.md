@@ -1550,3 +1550,23 @@ start, his settings):
 **Committed and pushed** on his word ("Commit and push"): 0.11.0 (build 27) is on GitHub's `main`,
 not released (no test release yet; friends' copies are offered nothing). Before it:
 `Scripts/test-update.sh`: 19 passed, and a scan of the changes found nothing personal.
+
+## 2026-12-08 — 0.11.0: the README, then the test release
+
+**Request:** "Yes, prepare it": update the README and make a 0.11.0 test release.
+
+**README:**
+
+- **Text:** Fans joins the tagline, the introduction, the one-click line and the panels list. The
+  CPU and GPU lines now say use and temperature over time, which also replaces "the last 2 minutes"
+  (out of date since the 0.10.0 switch); so does the Network line. Settings gains "Network speeds
+  in", and Questions gains "Why do the fans show Off?".
+- **Pictures:**
+  - The main picture shows the seven-row menu with Fans, speeds in Kbit/s and Mbit/s beside the
+    icon, and the CPU panel with its temperature graph.
+  - The panels picture is two rows of three: memory, SSD and GPU over network, fans and battery.
+  - The menu bar picture is wider in bits (shown 399 wide, was 381).
+- **`--render` uses made-up temperatures now too**, to fit its made-up graphs. The live ones, from a
+  Mac warmed by the drawing itself, had given the GPU "Now 69°" beside "Highest 56°". This only
+  changes the pictures, not the app.
+- Every picture was looked at: sample apps and made-up readings only, nothing personal.

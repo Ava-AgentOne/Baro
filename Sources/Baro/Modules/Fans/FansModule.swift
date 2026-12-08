@@ -18,6 +18,7 @@ final class FansModule: TelemetryModule {
     /// The fans' average speed for the panel's graph, up to a day, saved across restarts.
     var graph = HistoryStore.shared.series("fans", channels: 1)
     private var showingSample = false
+    private var sampleHeat: (cpu: TemperatureReading, gpu: TemperatureReading)?
 
     init(temperatures: Temperatures?) {
         self.temperatures = temperatures
@@ -58,8 +59,8 @@ final class FansModule: TelemetryModule {
     }
 
     /// The CPU's and GPU's temperatures as their own rows last read them: nothing is read here.
-    var cpuTemperature: TemperatureReading? { temperatures?.current(.cpu) }
-    var gpuTemperature: TemperatureReading? { temperatures?.current(.gpu) }
+    var cpuTemperature: TemperatureReading? { sampleHeat?.cpu ?? temperatures?.current(.cpu) }
+    var gpuTemperature: TemperatureReading? { sampleHeat?.gpu ?? temperatures?.current(.gpu) }
 
     func makePanelView() -> NSView? {
         FansPanelView(module: self)
@@ -68,9 +69,11 @@ final class FansModule: TelemetryModule {
 
 extension FansModule {
     /// `--render` only: made-up fans and history (the pictures are published), kept from then on.
-    func showSample(_ fans: [FanReading], graph: GraphSeries) {
+    func showSample(_ fans: [FanReading], graph: GraphSeries,
+                    temperatures: (cpu: TemperatureReading, gpu: TemperatureReading)? = nil) {
         showingSample = true
         self.fans = fans
         self.graph = graph
+        sampleHeat = temperatures
     }
 }

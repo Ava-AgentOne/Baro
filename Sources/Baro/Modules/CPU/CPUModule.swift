@@ -181,4 +181,9 @@ extension CPUModule {
     func showSampleHeat(_ graph: GraphSeries) {
         heatGraph = graph
     }
+
+    /// `--render` only: a made-up temperature now, to fit the made-up graph.
+    func showSampleTemperature(_ reading: TemperatureReading) {
+        temperature = reading
+    }
 }
