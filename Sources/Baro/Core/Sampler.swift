@@ -12,6 +12,10 @@ final class Sampler {
     private var lastRead: [String: Date] = [:]
     private var timer: Timer?
     private var panelModuleID: String?
+    /// The modules the game overlay shows while it is up (2026-12-11): read at the menu's level,
+    /// at the overlay's own speed.
+    private var overlayModuleIDs: Set<String> = []
+    private var overlayInterval: TimeInterval = 1
     private(set) var level: SampleLevel = .icon
     var onTick: (() -> Void)?
 
@@ -52,8 +56,23 @@ final class Sampler {
         if moduleID != nil { tick(force: true) }
     }
 
+    /// The game overlay came up, went away, or changed what it shows or how often.
+    func setOverlay(_ modules: [TelemetryModule], interval: TimeInterval) {
+        let ids = Set(modules.map(\.id))
+        guard ids != overlayModuleIDs || interval != overlayInterval else { return }
+        overlayModuleIDs = ids
+        overlayInterval = interval
+        reschedule()
+    }
+
     /// Seconds between reads of a module right now; nil: not read at all.
     private func interval(for module: TelemetryModule) -> TimeInterval? {
+        let usual = usualInterval(for: module)
+        guard overlayModuleIDs.contains(module.id) else { return usual }
+        return min(usual ?? .infinity, overlayInterval)
+    }
+
+    private func usualInterval(for module: TelemetryModule) -> TimeInterval? {
         if iconModuleIDs.contains(module.id) {
             // A steady rhythm (CPU use is a difference between two reads): every second
             // while the menu is open, at the chosen update speed (1, 2 or 5 s) while closed, but
@@ -74,7 +93,8 @@ final class Sampler {
             // the icon's ahead of its rhythm.
             let forced = force && level >= .menu && !iconModuleIDs.contains(module.id)
             guard forced || since >= interval - 0.1 else { continue }
-            let moduleLevel: SampleLevel = level >= .menu && module.id == panelModuleID ? .panel : level
+            var moduleLevel: SampleLevel = level >= .menu && module.id == panelModuleID ? .panel : level
+            if overlayModuleIDs.contains(module.id) { moduleLevel = max(moduleLevel, .menu) }
             module.sample(moduleLevel)
             lastRead[module.id] = now
         }

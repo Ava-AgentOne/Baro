@@ -399,6 +399,55 @@ enum SelfTest {
             }
         }
 
+        // The game overlay (2026-12-11): each layout with made-up readings over a made-up dusk sky.
+        let overlayLines = [
+            OverlayLine(label: "FPS", colour: NSColor(hex: 0xffd60a), parts: [.init(text: "118", alert: 0)],
+                        short: [.init(text: "118", alert: 0)], graphValue: 118, graphFixed: false),
+            OverlayLine(label: "CPU", colour: Palette.speedDown, parts: [.init(text: "34%", alert: 0.34), .init(text: "62°", alert: 0), .init(text: "4.2 GHz", alert: 0)],
+                        short: [.init(text: "34%", alert: 0.34), .init(text: "62°", alert: 0)], graphValue: 0.34, graphFixed: true),
+            OverlayLine(label: "GPU", colour: NSColor(hex: 0x3ddc97), parts: [.init(text: "88%", alert: 0.88), .init(text: "71°", alert: 0)],
+                        short: [.init(text: "88%", alert: 0.88), .init(text: "71°", alert: 0)], graphValue: 0.88, graphFixed: true),
+            OverlayLine(label: "RAM", colour: NSColor(hex: 0xb48cff), parts: [.init(text: "18.2 GB", alert: 0.2)],
+                        short: [.init(text: "18.2 GB", alert: 0.2)], graphValue: 0.38, graphFixed: true),
+            OverlayLine(label: "FANS", colour: Palette.speedUp, parts: [.init(text: "2,950 rpm", alert: 0.53)],
+                        short: [.init(text: "2,950", alert: 0.53)], graphValue: 0.53, graphFixed: true),
+            OverlayLine(label: "NET", colour: Palette.speedDown, parts: [.init(text: "↓ 9.6 Mbit/s", alert: 0), .init(text: "↑ 680 Kbit/s", alert: 0)],
+                        short: [.init(text: "↓9.6M", alert: 0), .init(text: "↑680K", alert: 0)], graphValue: 1_200_000, graphFixed: false),
+            OverlayLine(label: "PAD", colour: NSColor(hex: 0x30d158), parts: [.init(text: "64%", alert: 0)],
+                        short: [.init(text: "64%", alert: 0)], graphValue: 0.64, graphFixed: true),
+            OverlayLine(label: "TIME", colour: NSColor.white.withAlphaComponent(0.6), parts: [.init(text: "9:41 PM", alert: 0)],
+                        short: [.init(text: "9:41 PM", alert: 0)], graphValue: nil, graphFixed: true),
+        ]
+        let overlayGraphs: [String: [Double]] = Dictionary(uniqueKeysWithValues: overlayLines.map { line in
+            (line.label, (0..<60).map { step -> Double in
+                let base = line.graphFixed ? (line.graphValue ?? 0.5) : 1_000_000
+                return max(0, base * (1 + 0.12 * sin(Double(step) * 0.45 + Double(line.label.count)) + 0.06 * sin(Double(step) * 1.3)))
+            })
+        })
+        for layout in OverlayLayout.allCases {
+            let view = OverlayView()
+            view.lines = layout == .graphs ? Array(overlayLines.prefix(6)) : overlayLines
+            view.graphs = overlayGraphs
+            view.layout = layout
+            let size = view.fittingSize()
+            view.frame = NSRect(x: 24, y: 24, width: size.width, height: size.height)
+            let scene = FlippedView(frame: NSRect(x: 0, y: 0, width: size.width + 48, height: size.height + 48))
+            scene.addSubview(view)
+            save(scene, to: "\(folder)/overlay-\(layout.rawValue).png") { rect in
+                NSGradient(colors: [NSColor(hex: 0x1b1440), NSColor(hex: 0x6b2f6e), NSColor(hex: 0xe08a5a)])?.draw(in: rect, angle: -90)
+            }
+        }
+        for (mode, appearance) in [("light", NSAppearance.Name.aqua), ("dark", NSAppearance.Name.darkAqua)] {
+            let hosting = NSHostingView(rootView: OverlaySettingsView())
+            let window = NSWindow(contentRect: NSRect(origin: .zero, size: hosting.fittingSize),
+                                  styleMask: [.titled], backing: .buffered, defer: false)
+            window.appearance = NSAppearance(named: appearance)
+            window.contentView = hosting
+            hosting.frame = NSRect(origin: .zero, size: hosting.fittingSize)
+            hosting.layoutSubtreeIfNeeded()
+            save(hosting, background: NSColor.windowBackgroundColor, to: "\(folder)/settings-overlay-\(mode).png")
+        }
+
         // The Settings window, in an off-screen window so SwiftUI lays it out.
         for (mode, appearance) in [("light", NSAppearance.Name.aqua), ("dark", NSAppearance.Name.darkAqua)] {
             let hosting = NSHostingView(rootView: SettingsView(coreGroupSizes: profile.coreGroups.map(\.cores), chip: profile.chip,

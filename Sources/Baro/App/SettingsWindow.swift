@@ -8,6 +8,9 @@ final class SettingsWindowController {
     private let chip: String
     private let updater: Updater
     private let openUpdate: () -> Void
+    /// True as the window opens, false as it closes.
+    var onVisibleChange: ((Bool) -> Void)?
+    private var closeObserver: NSObjectProtocol?
 
     init(profile: HardwareProfile, updater: Updater, openUpdate: @escaping () -> Void) {
         coreGroupSizes = profile.coreGroups.map(\.cores)
@@ -30,9 +33,12 @@ final class SettingsWindowController {
             window.isReleasedWhenClosed = false
             window.center()
             self.window = window
+            closeObserver = NotificationCenter.default.addObserver(forName: NSWindow.willCloseNotification, object: window,
+                                                                   queue: .main) { [weak self] _ in self?.onVisibleChange?(false) }
         }
         NSApp.activate()
         window?.makeKeyAndOrderFront(nil)
+        onVisibleChange?(true)
     }
 }
 
@@ -56,7 +62,15 @@ struct SettingsView: View {
         Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "–"
     }
 
+    /// Two tabs since 1.0 (2026-12-11): Baro's own settings, and the game overlay's.
     var body: some View {
+        TabView {
+            general.tabItem { Text("Baro") }
+            OverlaySettingsView().tabItem { Text("Game overlay") }
+        }
+    }
+
+    private var general: some View {
         Form {
             Section("Menu bar") {
                 Picker("Style", selection: $iconStyle) {

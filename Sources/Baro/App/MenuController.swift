@@ -9,6 +9,8 @@ final class MenuController: NSObject, NSMenuDelegate {
     var onPanelChange: ((String?) -> Void)?
     var onOpenSettings: (() -> Void)?
     var onOpenUpdate: (() -> Void)?
+    var onToggleOverlay: (() -> Void)?
+    private var overlayLine: MenuActionView?
 
     private struct Row {
         let module: TelemetryModule
@@ -60,6 +62,14 @@ final class MenuController: NSObject, NSMenuDelegate {
         }
 
         menu.addItem(Self.divider())
+        // The game overlay (2026-12-11): shown or hidden here as with its shortcut.
+        let overlay = NSMenuItem(title: "Show game overlay", action: nil, keyEquivalent: "")
+        let overlayLine = MenuActionView(title: "Show game overlay", shortcut: OverlaySettings.hotKey.text, roundBottom: false) { [weak self] in
+            DispatchQueue.main.async { self?.onToggleOverlay?() }
+        }
+        overlay.view = overlayLine
+        menu.addItem(overlay)
+        self.overlayLine = overlayLine
         let settings = NSMenuItem(title: "Settings…", action: #selector(openSettings), keyEquivalent: ",")
         settings.target = self
         settings.view = MenuActionView(title: "Settings…", shortcut: "⌘,", roundBottom: false) { [weak self] in
@@ -136,6 +146,13 @@ final class MenuController: NSObject, NSMenuDelegate {
     @objc private func openSettings() {
         // Let the menu finish closing first, then bring the window forward.
         DispatchQueue.main.async { [weak self] in self?.onOpenSettings?() }
+    }
+
+    /// "Show game overlay" or "Hide game overlay", with the shortcut beside it.
+    func setOverlay(shown: Bool, shortcut: String) {
+        overlayLine?.title = shown ? "Hide game overlay" : "Show game overlay"
+        overlayLine?.shortcut = shortcut
+        overlayLine?.enclosingMenuItem?.title = overlayLine?.title ?? ""
     }
 
     func refreshIfOpen() {

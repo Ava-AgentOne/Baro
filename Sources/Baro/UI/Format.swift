@@ -89,6 +89,17 @@ enum Format {
         return "\(Int((value / 1_000_000_000).rounded())) Gbit/s"
     }
 
+    /// The game overlay's strip (2026-12-11): "9.6M" and "680K" in bits, "1.2MB" and "85KB" in bytes.
+    static func compactRate(_ bytesPerSecond: Double) -> String {
+        let bytes = Settings.networkInBytes
+        let value = max(0, bytesPerSecond) * (bytes ? 1 : 8)
+        let (k, m, g) = bytes ? ("KB", "MB", "GB") : ("K", "M", "G")
+        if value < 999_500 { return "\(Int((value / 1000).rounded()))\(k)" }
+        if value < 9_950_000 { return String(format: "%.1f", value / 1_000_000) + m }
+        if value < 999_500_000 { return "\(Int((value / 1_000_000).rounded()))\(m)" }
+        return String(format: "%.1f", value / 1_000_000_000) + g
+    }
+
     static func linkSpeed(bitsPerSecond: Double) -> String {
         let megabits = bitsPerSecond / 1_000_000
         if megabits < 999.5 { return "\(Int(megabits.rounded())) Mbit/s" }

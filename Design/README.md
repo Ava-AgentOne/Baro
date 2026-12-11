@@ -174,3 +174,12 @@ their charge are made up.
 pointer's label on the Charge graph sat above it and wrapped onto a second line, since three devices'
 readings didn't fit the panel's width on one. **2026-12-11:** "remove the graph from the device
 batteries panel": the panel is now the list of devices alone.
+
+**Game overlay (2026-12-11, for 1.0):** `overlay/overlay-layouts.png` (three layouts over a made-up
+game: A strip, B list, C graphs) and `overlay/overlay-settings-light.png` / `-dark.png` (the Settings
+section and the menu line), drawn by `overlay/draw_overlay_screens.swift` with Baro's own code. The
+readings and the game scene are made up.
+
+**Approved and built (2026-12-11, 1.0.0):** "haha i love all of them A, B, C": all three layouts are
+choices in Settings, the list first. Built as drawn, except that the readings are reordered with
+up and down arrows on each line, a more reliable way than dragging inside Settings.

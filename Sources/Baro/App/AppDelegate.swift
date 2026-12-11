@@ -10,6 +10,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var updateWindow: UpdateWindowController?
     private var defaultsObserver: NSObjectProtocol?
     private var stopSignal: DispatchSourceSignal?
+    private var overlay: OverlayController?
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         let profile = HardwareProfile.read()
@@ -46,20 +47,34 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             updateWindow?.show(activate: true)
         }
         menuController.onOpenSettings = { [weak settingsWindow] in settingsWindow?.show() }
+        // The game overlay (2026-12-11, for 1.0): the shortcut, the menu line and Settings show it.
+        let overlay = OverlayController(modules: modules, sampler: sampler)
+        overlay.onShownChange = { [weak menuController] shown in
+            menuController?.setOverlay(shown: shown, shortcut: OverlaySettings.hotKey.text)
+        }
+        menuController.onToggleOverlay = { [weak overlay] in overlay?.toggle() }
+        settingsWindow.onVisibleChange = { [weak overlay] open in overlay?.isArranging = open }
+        if CommandLine.arguments.contains("--test-overlay") {   // a test switch: shown at launch, capturable
+            overlay.allowsCapture = true
+            overlay.toggle()
+        }
         // A changed setting shows straight away: the icon now, not at the next tick, and the
         // light/dark choice in the Settings window, the menu and the side panels.
         defaultsObserver = NotificationCenter.default.addObserver(forName: UserDefaults.didChangeNotification,
-                                                                  object: nil, queue: .main) { [weak statusItem, weak menuController, weak sampler, weak updater] _ in
+                                                                  object: nil, queue: .main) { [weak statusItem, weak menuController, weak sampler, weak updater, weak overlay] _ in
             sampler?.setIconModules(iconModules())   // network speeds switched on or off
             statusItem?.refresh()
             Settings.applyAppearance()
             menuController?.applyAppearance()
             sampler?.reschedule()   // a new refresh speed takes effect now, not at the old time
             MainActor.assumeIsolated { updater?.settingsChanged() }   // checks switched on or off
+            overlay?.settingsChanged()
+            menuController?.setOverlay(shown: OverlaySettings.shown, shortcut: OverlaySettings.hotKey.text)
         }
-        sampler.onTick = { [weak statusItem, weak menuController] in
+        sampler.onTick = { [weak statusItem, weak menuController, weak overlay] in
             statusItem?.refresh()
             menuController?.refreshIfOpen()
+            overlay?.refresh()
         }
         sampler.start()
         updater.start()
@@ -76,6 +91,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         stopSignal.resume()
         self.stopSignal = stopSignal
 
+        self.overlay = overlay
         self.temperatures = temperatures
         self.settingsWindow = settingsWindow
         self.updater = updater

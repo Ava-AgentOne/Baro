@@ -18,7 +18,7 @@ new key himself. 0.9.0 (2026-12-07) adds the Network reading (pictures approved:
 menu bar, his pick B) and readings on hover in every panel graph: RELEASED to everyone the same
 day (test release first, which updated this Mac; then promoted on his word). 0.10.0 (2026-12-07,
 RELEASED to everyone the same day after its test release updated this Mac): the Battery reading, a 5m/1h/12h/1d switch
-on every graph but the SSD's with a day of readings saved, and the RAM graph showing memory used. 0.11.0 (2026-12-08, RELEASED to everyone the same day after its test release updated this Mac): a temperature graph under the use graph in the CPU and GPU panels (his pick, option 1 in `Design/temperature/`; RAM has no sensor), the CPU temperature counting the Performance cores too, a Fans row above Battery (pictures `Design/fans/`, approved with that change), and network speeds in Kbit/s and Mbit/s with a choice in Settings to go back to KB/s and MB/s. The Neural Engine is dropped ("no need for the NPU"). 0.12.0 (2026-12-10; committed and pushed 2026-12-11, not released): a Devices row under Battery with the batteries of other devices (mouse, keyboard, headphones, game controller), his pick 1 in `Design/devices/`.** Roadmap and history: `DEV-LOG.md`. `README.md` is the public page for people who use Baro
+on every graph but the SSD's with a day of readings saved, and the RAM graph showing memory used. 0.11.0 (2026-12-08, RELEASED to everyone the same day after its test release updated this Mac): a temperature graph under the use graph in the CPU and GPU panels (his pick, option 1 in `Design/temperature/`; RAM has no sensor), the CPU temperature counting the Performance cores too, a Fans row above Battery (pictures `Design/fans/`, approved with that change), and network speeds in Kbit/s and Mbit/s with a choice in Settings to go back to KB/s and MB/s. The Neural Engine is dropped ("no need for the NPU"). 1.0.0 (2026-12-11; committed and pushed, not released): the game overlay (all three layouts, his pick; `Design/overlay/`) on top of 0.12.0's Devices row. 0.12.0 (2026-12-10; committed and pushed 2026-12-11, README too; TEST release published, which updated this Mac; not promoted yet): a Devices row under Battery with the batteries of other devices (mouse, keyboard, headphones, game controller), his pick 1 in `Design/devices/`.** Roadmap and history: `DEV-LOG.md`. `README.md` is the public page for people who use Baro
 (plain language, no phases; its pictures come from `Scripts/readme-pictures.swift`, into `docs/`).
 
 **Target Macs:** the current MacBook Pro (Apple M5 Pro, Mac17,8, 6 Super + 12
@@ -114,6 +114,9 @@ Baro/
                 (the fans' speeds and ranges from the SMC), DeviceBatteries (other devices'
                 batteries: macOS's accessory list, game controllers)
     Modules/    CPU/, Memory/, Storage/, GPU/, Network/, Fans/, Battery/, Devices/: one module and its panel view each
+    Overlay/    the game overlay (1.0): OverlaySettings (+ AppleFPSCounter), HotKey (Carbon), OverlayReadings,
+                OverlayView (strip, list, graphs), OverlayController (the panel), OverlaySettingsView,
+                FrameCounter (FPS through ScreenCaptureKit)
     Update/     UpdateFeed (latest.json, version order), Updater (check, download, verify,
                 swap), UpdateWindow (the window, SwiftUI)
     UI/         Format, Palette (validated colours), IconRenderer (styles B and D, network speeds),
@@ -462,6 +465,38 @@ Baro's own checks (2026-12-05). Re-check each on the Mac Studio.
   4 s (0.11.0, `Temperatures.readForGraph`: every CPU sensor, six of the GPU's), the fans every 4 s
   (0.11.0). Other devices' batteries are read only while the menu is open (0.12.0). App lists only
   while a panel is open.
+- Game overlay (1.0.0, 2026-12-11; pictures `Design/overlay/`, all three layouts his pick):
+  - **The window:** a borderless non-activating `NSPanel` (never key or main) at `.screenSaver`
+    level with `.canJoinAllSpaces`, `.fullScreenAuxiliary`, `.stationary` and `.ignoresCycle`, so it
+    floats over full-screen games on every desktop. `ignoresMouseEvents` (clicks go through) and
+    `hidesOnDeactivate` off. `sharingType .none`, so screenshots and recordings leave it out, unless
+    "Show in screenshots and recordings" is on.
+  - **Showing it:** the shortcut (Carbon `RegisterEventHotKey`, no permission; ⌃⌥⌘O at first,
+    recorded in Settings), the menu line "Show/Hide game overlay" above Settings, or Settings'
+    toggle (`overlayShown`, reset to off at every launch).
+  - **Placing it:** on the screen in front (`NSScreen.main`) at a corner or edge, 14 pt in and clear
+    of the camera notch (`safeAreaInsets`), or where it was dragged (0–1 across and up). It can be
+    dragged while the Settings window is open: it then takes the mouse and shows a dashed outline.
+  - **Layouts** (`OverlayView`): A a strip (short figures: "↓9.6M"), B a list, C two columns of
+    tiles with each line's last 60 steps. Readings of one group that follow each other share a line
+    ("CPU 34% 62° 4.2 GHz"); a reading with nothing to show (no controller) is left out.
+  - **Readings** (`OverlayReadings`): CPU use, temperature and speed; GPU use and temperature;
+    memory; fans; network; the controller's battery; the Mac's battery (off at first); a clock. They
+    come from the modules: while it shows, the sampler reads the modules it needs at its speed (0.5,
+    1 or 2 s) at `.menu` level (`Sampler.setOverlay`); hidden, it reads nothing.
+  - **Look:** Small, Medium or Large (0.85, 1, 1.25); the background from none to 90% black (45% at
+    first); colours: Baro's (each reading's own colour, amber from 0.7, red from 0.9; temperatures
+    from 80° and 95°), all white, or all green.
+  - **Frames per second:** the FPS reading (first in the list, off at first; added on request the
+    same day): `FrameCounter` counts the screen's new frames a second through ScreenCaptureKit (an
+    `SCStream` of the screen in front at 32 × 18 pixels, frames with status `.complete`), which is a
+    full-screen game's frame rate, up to the display's refresh rate. It runs only while the overlay
+    shows FPS, and needs Screen Recording (`CGPreflightScreenCaptureAccess`; asked when FPS is
+    ticked, or with Settings' "Allow…", which opens System Settings after macOS's one question).
+    Baro is ad-hoc signed, so macOS may ask again after an update. And a switch for Apple's Metal
+    Performance HUD (`launchctl setenv MTL_HUD_ENABLED 1`, unset when off): games opened afterwards
+    show it, until logout.
+  - **Test switch** `--test-overlay` (launch arguments only): shown at launch, and screenshots may take it.
 - Updates (0.8.0, Phase 5; pictures `Design/updates/`):
   - **Checks:** a check 60 s after launch, then every 6 h (1 h after a failed one), unless the
     setting is off. A newer version adds `UpdateBannerView` under the menu's header, and the
@@ -473,7 +508,8 @@ Baro's own checks (2026-12-05). Re-check each on the Mac Studio.
   - Downloads go to `~/Library/Caches/<bundle id>/Update/pending`, which is removed at the next
     launch after its `swap.log` goes into the system log (subsystem `com.avaagentone.baro`,
     category `update`).
-- Settings window (menu › Settings…, ⌘,, or reopening the app): icon style, colour or plain,
+- Settings window (menu › Settings…, ⌘,, or reopening the app), two tabs since 1.0.0: "Baro" and
+  "Game overlay" (`OverlaySettingsView`, 660 pt tall, scrolls). Baro's tab: icon style, colour or plain,
   refresh speed ("Refresh", 1/2/5 s while the menu is closed; labelled "Updates" until 0.8.0),
   network speeds in the menu bar (0.9.0; the section is called "Menu bar" since then), network speeds in
   bits or bytes (0.11.0, under "Menu and panels"),
@@ -481,6 +517,8 @@ Baro's own checks (2026-12-05). Re-check each on the Mac Studio.
   the Settings window, and `NSMenu.appearance` on the menu and every panel, because a menu
   opened from the menu bar takes the menu bar's look; `MenuController.applyAppearance`), open at login (`SMAppService.mainApp`). Keys: `iconStyle`,
   `plainIcon`, `refreshInterval`, `networkInMenuBar`, `networkInBytes`, `appearance`, `checkForUpdates`, `lastUpdateCheck`,
+  the overlay's `overlayShown`, `overlayLayout`, `overlayOrder`, `overlayOff`, `overlayPosition`, `overlayX`/`overlayY`,
+  `overlaySize`, `overlayBackground`, `overlayColours`, `overlayRefresh`, `overlayInRecordings`, `overlayHotKey…`,
   `updateWindowShown`, `updateAttempt` in com.avaagentone.baro.
 - `--selftest`, `--check-update` and `--render <folder>` command-line checks (render includes
   the Settings window, the menu with the update line and the update window; it shows sample apps,

@@ -160,8 +160,8 @@ final class MenuSeparatorView: NSView {
 /// so the view runs its action on mouse-up itself; the keyboard shortcut and Return still go
 /// through the menu item.
 final class MenuActionView: NSView {
-    private let title: String
-    private let shortcut: String
+    var title: String { didSet { needsDisplay = true } }
+    var shortcut: String { didSet { needsDisplay = true } }
     private let roundBottom: Bool
     private let action: () -> Void
 

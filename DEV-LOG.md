@@ -60,6 +60,9 @@ a test release first, then promoted.
       NPU". Network speeds in bits (with a choice in Settings) came in the same release.
 - [x] **Device batteries** (asked 2026-12-10: mouse, keyboard, game controller): his pick 1, one
       Devices row under Battery, built the same day (0.12.0, not committed yet).
+- [x] **Game overlay, for version 1.0** (asked 2026-12-11): he liked all three layouts ("I love all
+      of them A, B, C"), so all three are choices; built the same day as 1.0.0 with 0.12.0's Devices
+      (not committed yet).
 - [ ] **Later:** Power (watts).
 - [ ] **Mac Studio day:** install it, check that its core groups and sensors appear by
       themselves, add its sensor names to the table.
@@ -1711,3 +1714,152 @@ not released (no test release yet; friends' copies are offered nothing). Before 
     script now stacks panels within a column.
   - Made-up devices only.
 - Every picture was looked at: nothing personal.
+
+**Then:** committed and pushed (`a4af02d`), then `./release.sh test 0.12.0`.
+
+**Test release:**
+
+- `./release.sh test 0.12.0` published v0.12.0 as a pre-release, with the disk image, the zip and
+  `latest.json`. GitHub's newest is still 0.11.0, so no copy is offered it yet. `latest.json` carries
+  the zip's SHA-256 (`82e70afe…`, checked against a fresh download) and the one CHANGELOG line.
+- This Mac's Baro, pretending to be 0.0.1, updated itself from it. The installed copy, built this
+  morning from the same source, already had the release's code hash, so the hash alone proved
+  nothing. The swap itself was watched instead: about 6 s after the start the app in /Applications
+  was replaced and Baro reopened as a new process without the test switches. It has the release's
+  code hash (`22cf1cc2…`).
+- `--check-update` afterwards: "No newer version (this copy is 0.12.0)".
+
+## 2026-12-11 — The game overlay, for 1.0: plan and pictures
+
+**Request:** "one last thing to make this a worthy Version 1.0: let's build a telemetry window while
+I am playing games that is fully customizable; look at other examples on the internet. This should
+be optional, triggered by me when I want it. Let's plan first and show me how you are going to do it."
+
+**What other overlays do** (looked up the same day):
+
+- **MangoHud** (Linux): pick the readings; corner or edge position; a horizontal layout; font size;
+  background opacity; a key to show and hide it.
+- **MSI Afterburner with RivaTuner:** each reading is "shown in the on-screen display" or not, as text
+  or a graph, with colours. RivaTuner places it, sizes it and has a layout editor.
+- **Steam:** levels from a lone frame rate, to a strip across the top, to a box with temperatures,
+  to everything.
+- **The Xbox Game Bar's Performance widget:** pick the readings, accent colour, a transparency slider,
+  and whether clicks go through to the game.
+- **On the Mac:** Apple's own Metal Performance HUD shows a game's frame rate. It is switched on with
+  a setting (`MTL_HUD_ENABLED`) that macOS passes to games started afterwards. No other app can read
+  a game's frame rate.
+
+**The plan:**
+
+1. **Pictures** (this entry): `Design/overlay/`. Three layouts over a made-up game (A strip, B list,
+   C graphs), the new Settings section, and a new menu line. Wait for his OK and his choices.
+2. **The overlay window:**
+   - A small see-through panel above everything, full-screen games included, on every desktop.
+   - Clicks go straight through it, and it never takes the keyboard from the game.
+   - It stays out of screenshots and recordings unless he chooses otherwise.
+3. **Showing it:**
+   - A keyboard shortcut that works anywhere (⌃⌥⌘O at first, changeable in Settings), with no extra
+     permission needed.
+   - "Show game overlay" in Baro's menu.
+   - Never on its own: only when he asks.
+4. **Settings › Game overlay**, all live on the overlay:
+   - the layout;
+   - which readings and their order (dragged);
+   - the position (a corner or edge, or dragged while Settings is open);
+   - the size, how see-through the background is, the colours and how often it updates.
+5. **Readings** from Baro's own rows:
+   - CPU use, temperature and speed; GPU use and temperature; memory; fans; network; the controller's
+     and the Mac's battery; a clock.
+   - While the overlay shows, only the chosen ones are read, at the chosen speed. Hidden, it costs
+     nothing.
+6. **Frames per second:** a switch for Apple's own counter in games, macOS's documented setting.
+   - It works for Metal games opened after switching it on, and lasts until logout.
+   - Baro can't count a game's frames itself.
+7. **Checked with a real game** in full screen on both displays, and the cost measured while playing.
+8. **Version 1.0.0:** a README section with pictures, CHANGELOG, a test release that updates this Mac,
+   then the release. 0.12.0 (Devices) goes out with it, unless he wants it released first.
+
+**Open:** his OK; which layout to start with; whether power (watts) belongs in 1.0 (it is on the
+roadmap, and RivaTuner-style overlays often show it).
+
+## 2026-12-11 — The game overlay: built (1.0.0)
+
+**Request:** "haha i love all of them A, B, C". So all three layouts are choices in Settings, with
+the list first.
+
+**What was built:**
+
+- **The overlay:** a see-through panel above everything, full-screen games included, on every
+  desktop.
+  - Clicks go through it, and it never takes the keyboard.
+  - It stays out of screenshots and recordings unless he switches that on.
+- **Showing it:**
+  - The shortcut ⌃⌥⌘O, which works whichever app is in front and needs no permission. It can be
+    changed in Settings (click it, then type the new one).
+  - "Show game overlay" in the menu, above Settings, with the shortcut beside it.
+  - The switch in Settings.
+  - It starts hidden at every launch.
+- **Settings now has two tabs:** "Baro" (as before) and "Game overlay".
+  - The overlay's choices: layout; position (eight spots, or dragged while Settings is open); size;
+    background; colours (Baro's, all white or all green); refresh (twice a second, every second,
+    every 2 s); and screenshots and recordings.
+  - Which readings show and in what order: a tick and up and down arrows for each.
+  - The switch for Apple's frame-rate counter in games.
+- **Readings:** from Baro's own rows. While the overlay shows, only the ones it needs are read, at
+  its speed. Readings of one kind in a row share a line ("CPU 34% 62° 4.2 GHz"), and a controller
+  shows only while one is connected.
+- Version 1.0.0 (build 30). CHANGELOG's 0.12.0 section became 1.0.0, with the overlay's two lines
+  on top.
+
+**Checked:**
+
+- `--render` drew each layout and the new Settings tab from the app's own code. Looked at.
+- Installed, then started with the test switch `--test-overlay`. macOS's own list of on-screen
+  windows showed the overlay at the screen-saver level (layer 1000), 14 points from the top-left
+  corner of the main display, 233 × 132 points: the list with his readings, without the controller
+  line (none connected).
+- **Cost while it shows** (`ps -o time=` over 90 s, about 4 minutes after starting, with his readings
+  on the list): 2.27% of one core, against about 0.7% with it hidden. On this 18-core Mac that is
+  about a tenth of a percent of the whole processor.
+  - A 10-second profile: about 0.9% goes to redrawing it (and the menu bar icon) each second, and
+    about 0.65% to reading its readings each second, most of all the CPU speed.
+  - Hidden, it reads and draws nothing.
+- Baro was then started again without the test switch: the overlay is hidden until he asks for it.
+
+**Open:** his try in a real game, in full screen, with the shortcut. Then the controller line with
+his controller connected, and his choice of shortcut if ⌃⌥⌘O clashes with a game.
+
+## 2026-12-11 — FPS in the overlay
+
+**Request:** "add the FPS also to the list of options to add".
+
+**What was built** (still 1.0.0; build 31):
+
+- **The idea:** macOS doesn't give an app another app's frame rate. So Baro counts how many new
+  frames the screen in front shows each second, through macOS's screen capture service
+  (ScreenCaptureKit). It uses a tiny 32 × 18 picture it never looks at.
+- **What it measures:** with a game in full screen, that is the game's frame rate, up to the
+  display's refresh rate. The overlay itself is left out of the capture, so its own updates don't
+  count.
+- **The reading:** "Frames per second (FPS)" is now the first reading in the list, in yellow (as in
+  RivaTuner). It is off at first, and "–" until it counts.
+- **The permission:** it needs Screen Recording.
+  - Ticking FPS (or "Allow…" under "Frames per second" in Settings) brings up macOS's question once.
+    After that, the button opens System Settings' Screen Recording list. Settings shows "Allowed"
+    once it is.
+  - Baro is ad-hoc signed, so macOS may ask again after an update.
+- **When it runs:** only while the overlay shows with FPS ticked. Hidden, or with FPS off, nothing is
+  captured.
+- Apple's own counter stays as the second switch under "Frames per second".
+
+**Checked:**
+
+- Built without warnings. `--render` draws FPS at the top of the list and the strip.
+- Installed.
+- Not counted yet: the permission is his to give (System Settings), so the first real count comes
+  with his try in a game.
+
+**Committed and pushed** on his word ("commit and push"): 1.0.0 (build 31, the game overlay with FPS)
+is on GitHub's `main`, not released (no 1.0.0 test release yet; friends' copies are offered nothing).
+Before it: `Scripts/test-update.sh`: 19 passed, and a scan of the changes and pictures found nothing
+personal.
