@@ -1695,3 +1695,19 @@ keyboard 50%).
 **Committed and pushed** on his word ("commit and push"): 0.12.0 (build 29) is on GitHub's `main`,
 not released (no test release yet; friends' copies are offered nothing). Before it:
 `Scripts/test-update.sh`: 19 passed, and a scan of the changes and pictures found nothing personal.
+
+## 2026-12-11 — 0.12.0: the README, then the test release
+
+**Request:** "Yes, prepare it": update the README and make a 0.12.0 test release.
+
+**README:**
+
+- **Text:** the tagline now says "fans and batteries". The introduction says a Devices row shows which
+  wireless device needs charging first. Devices joins the one-click line and the panels list, and a
+  new question explains which devices show their battery.
+- **Pictures:**
+  - The main picture's menu has eight rows, the last one Devices.
+  - The panels picture puts the short Devices panel under the Fans panel, so it keeps its size: the
+    script now stacks panels within a column.
+  - Made-up devices only.
+- Every picture was looked at: nothing personal.

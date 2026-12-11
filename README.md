@@ -6,7 +6,7 @@
 
 <p align="center">
   A small system monitor that lives in your Mac's menu bar.<br>
-  CPU, memory, SSD, GPU, network, fans and battery at a glance, with a detailed panel for each.
+  CPU, memory, SSD, GPU, network, fans and batteries at a glance, with a detailed panel for each.
 </p>
 
 <p align="center">
@@ -31,16 +31,17 @@
 Baro shows how hard your Mac is working, right in the menu bar. Its icon is a small live graph
 that rises and falls with the CPU, and it can show your network speed beside it. Click it to see
 the CPU, memory, SSD, GPU, network, fans and, on a MacBook, the battery, each with its live number,
-then rest the pointer on any of them for the details.
+then rest the pointer on any of them for the details. When a wireless mouse, keyboard, headphones or
+game controller is connected, a Devices row shows which one needs charging first.
 
 ## Features
 
 - **Live in the menu bar.** A moving graph of CPU use, or one bar for each core. Blue when calm,
   amber when busy (70% and up), red near the limit (90% and up). Your upload and download speed
   can sit beside it.
-- **Everything in one click.** Your Mac's model and chip, then CPU, memory, SSD, GPU, network, fans
-  and battery, each with its number, a short line of details (temperature, speed, free space,
-  connection, how hard the fans work, time left) and a bar.
+- **Everything in one click.** Your Mac's model and chip, then CPU, memory, SSD, GPU, network, fans,
+  battery and your devices, each with its number, a short line of details (temperature, speed, free
+  space, connection, how hard the fans work, time left, which device is lowest) and a bar.
 - **A panel for each.** Rest the pointer on a row and its panel opens beside the menu:
   - **CPU:** use by apps and by the system, and the temperature, each over time (on Macs with
     Super and Performance cores, a temperature line for each kind), every core by group with its
@@ -59,6 +60,8 @@ then rest the pointer on any of them for the details.
     and red from 20% down; the battery's temperature, the charge over time, where the power goes
     (from the charger, what the Mac uses, into or out of the battery), its health and cycles, and
     the apps using the most energy.
+  - **Devices** (while one is connected): each wireless mouse, keyboard, trackpad, headphones and
+    game controller macOS reports, with its charge, green while charging and red from 20% down.
 - **Look back up to a day.** Every graph but the SSD's has a switch: 5 minutes, 1 hour, 12 hours
   or a day. Baro keeps a day of readings, even when it restarts or updates; a gap in a graph is a
   time your Mac was asleep.
@@ -79,10 +82,10 @@ then rest the pointer on any of them for the details.
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/panels-dark.png">
-    <img src="docs/panels-light.png" width="848" alt="The memory, SSD and GPU panels, and under them the network, fans and battery panels">
+    <img src="docs/panels-light.png" width="848" alt="The memory, SSD and GPU panels, and under them the network, fans, devices and battery panels">
   </picture>
   <br>
-  <sub>The memory, SSD, GPU, network, fans and battery panels. The CPU panel is in the picture at the top.</sub>
+  <sub>The memory, SSD, GPU, network, fans, devices and battery panels. The CPU panel is in the picture at the top.</sub>
 </p>
 
 ## The menu bar icon
@@ -179,6 +182,12 @@ purpose and frees it when apps need it.
 
 On macOS 26 and newer, check System Settings › Menu Bar and make sure Baro is allowed. On a
 crowded menu bar, macOS also hides icons that don't fit, for example behind the camera notch.
+
+#### Which devices show their battery?
+
+The ones macOS itself reports, as in its Bluetooth menu: wireless mice, keyboards and trackpads,
+AirPods and other headphones, and game controllers. The Devices row appears only while one of them
+is connected.
 
 #### Why do the fans show Off?
 

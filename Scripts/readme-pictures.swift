@@ -10,7 +10,7 @@
 //                                               network speeds), the CPU panel beside it and the
 //                                               pointer resting on its graph
 //   panels-light.png, panels-dark.png           the memory, SSD and GPU panels, and under them the
-//                                               network, fans and battery panels
+//                                               network, fans (the devices under it) and battery panels
 // and copies the app icon, the menu bar icons and the Settings window.
 
 import AppKit
@@ -214,24 +214,33 @@ for look in looks {
     }
 }
 
-// The memory, SSD and GPU panels in a row, the network, fans and battery panels under them.
+// The memory, SSD and GPU panels in a row, the network, fans and battery panels under them, and
+// the short devices panel under the fans panel (2026-12-11): each row is columns of stacked panels.
 for look in looks {
-    let rows = [["ram-panel", "ssd-panel", "gpu-panel"], ["network-panel", "fans-panel", "battery-panel"]]
-        .map { $0.map { load("\($0)-\(look.name).png") } }
+    let rows = [[["ram-panel"], ["ssd-panel"], ["gpu-panel"]],
+                [["network-panel"], ["fans-panel", "devices-panel"], ["battery-panel"]]]
+        .map { $0.map { $0.map { load("\($0)-\(look.name).png") } } }
     let margin: CGFloat = 36, gap: CGFloat = 28
-    let rowWidth = { (row: [Picture]) in row.reduce(0) { $0 + $1.size.width } + gap * CGFloat(row.count - 1) }
+    let columnWidth = { (column: [Picture]) in column.map(\.size.width).max() ?? 0 }
+    let columnHeight = { (column: [Picture]) in column.reduce(0) { $0 + $1.size.height } + gap * CGFloat(column.count - 1) }
+    let rowWidth = { (row: [[Picture]]) in row.reduce(0) { $0 + columnWidth($1) } + gap * CGFloat(row.count - 1) }
+    let rowHeight = { (row: [[Picture]]) in row.map(columnHeight).max() ?? 0 }
     let width = margin * 2 + (rows.map(rowWidth).max() ?? 0)
-    let height = margin * 2 + rows.reduce(0) { $0 + ($1.map(\.size.height).max() ?? 0) } + gap * CGFloat(rows.count - 1)
+    let height = margin * 2 + rows.reduce(0) { $0 + rowHeight($1) } + gap * CGFloat(rows.count - 1)
     save("panels-\(look.name).png", width: width, height: height) {
         wallpaper(NSRect(x: 0, y: 0, width: width, height: height), look)
         var y = margin
         for row in rows {
             var x = (width - rowWidth(row)) / 2
-            for panel in row {
-                card(panel, at: NSPoint(x: x, y: y), look)
-                x += panel.size.width + gap
+            for column in row {
+                var top = y
+                for panel in column {
+                    card(panel, at: NSPoint(x: x, y: top), look)
+                    top += panel.size.height + gap
+                }
+                x += columnWidth(column) + gap
             }
-            y += (row.map(\.size.height).max() ?? 0) + gap
+            y += rowHeight(row) + gap
         }
     }
 }
