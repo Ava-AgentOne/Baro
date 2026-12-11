@@ -57,6 +57,14 @@ enum SelfTest {
             print("Fans    none found")
         }
 
+        // Other devices' batteries (2026-12-10): kind, charge and state, not the name (a device's name
+        // can hold its owner's).
+        let devices = DeviceBatteries.read()
+        print("Devices " + (devices.isEmpty ? "none with a battery" : devices.map { device in
+            "\(device.kind.rawValue) \(Format.percent(device.level))" + (device.charging ? " charging" : "")
+                + (device.connection.isEmpty ? "" : " (\(device.connection))")
+        }.joined(separator: "; ")))
+
         if let frequency = CPUFrequency() {
             _ = frequency.sample()
             Thread.sleep(forTimeInterval: 1)
@@ -319,6 +327,16 @@ enum SelfTest {
                         temperatures: (cpuHeat, gpuHeat))
         renderPanel(FansPanelView(module: fans), name: "fans-panel", folder: folder)
 
+        // The Devices panel (2026-12-10), made up: a mouse, a keyboard and a charging game controller.
+        let devicesModule = DevicesModule()
+        func device(_ id: String, _ name: String, _ kind: DeviceKind, _ level: Double, charging: Bool = false) -> DeviceBattery {
+            DeviceBattery(id: id, name: name, kind: kind, symbol: kind.symbol(for: name), level: level, charging: charging,
+                          warnLevel: 0.2, connection: "Bluetooth")
+        }
+        devicesModule.showSample([device("mouse", "Magic Mouse", .mouse, 0.64), device("keyboard", "Magic Keyboard", .keyboard, 0.18),
+                                  device("controller", "Wireless Controller", .controller, 0.40, charging: true)])
+        renderPanel(DevicesPanelView(module: devicesModule), name: "devices-panel", folder: folder)
+
         // Each panel again with the pointer resting on its graph (2026-12-07): the reading under it,
         // and its time.
         let hovered: [(CardPanelView, String)] = [
@@ -340,7 +358,7 @@ enum SelfTest {
 
         // The main menu: its pieces stacked the way the menu shows them.
         var pieces: [NSView] = [MenuHeaderView(title: profile.modelName, subtitle: profile.summaryLine), MenuSeparatorView()]
-        for module in [cpu, memory, disk, gpu, network, fans, battery] as [TelemetryModule] {
+        for module in [cpu, memory, disk, gpu, network, fans, battery, devicesModule] as [TelemetryModule] {
             pieces.append(MenuRowView(title: module.title, icon: module.rowIcon, summary: module.row))
         }
         pieces += [MenuSeparatorView(),

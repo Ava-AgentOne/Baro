@@ -4,6 +4,10 @@ One section per version, newest first. `release.sh` takes the "- " lines under a
 heading as the notes that the update window and the release page show, so they are written
 for the people who use Baro.
 
+## 0.12.0
+
+- A Devices row under Battery: the charge of your mouse, keyboard, headphones and game controller, showing the lowest one, red from 20% down. Its panel lists each device with its charge and what it is doing. The row hides when no such device is connected.
+
 ## 0.11.0
 
 - A Fans row on Macs with fans, above Battery: their speed, or Off while they rest. Its panel shows each fan against its top speed, the speed over time, and the CPU and GPU temperatures.

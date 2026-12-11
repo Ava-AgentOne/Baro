@@ -18,7 +18,7 @@ new key himself. 0.9.0 (2026-12-07) adds the Network reading (pictures approved:
 menu bar, his pick B) and readings on hover in every panel graph: RELEASED to everyone the same
 day (test release first, which updated this Mac; then promoted on his word). 0.10.0 (2026-12-07,
 RELEASED to everyone the same day after its test release updated this Mac): the Battery reading, a 5m/1h/12h/1d switch
-on every graph but the SSD's with a day of readings saved, and the RAM graph showing memory used. 0.11.0 (2026-12-08, RELEASED to everyone the same day after its test release updated this Mac): a temperature graph under the use graph in the CPU and GPU panels (his pick, option 1 in `Design/temperature/`; RAM has no sensor), the CPU temperature counting the Performance cores too, a Fans row above Battery (pictures `Design/fans/`, approved with that change), and network speeds in Kbit/s and Mbit/s with a choice in Settings to go back to KB/s and MB/s. The Neural Engine is dropped ("no need for the NPU").** Roadmap and history: `DEV-LOG.md`. `README.md` is the public page for people who use Baro
+on every graph but the SSD's with a day of readings saved, and the RAM graph showing memory used. 0.11.0 (2026-12-08, RELEASED to everyone the same day after its test release updated this Mac): a temperature graph under the use graph in the CPU and GPU panels (his pick, option 1 in `Design/temperature/`; RAM has no sensor), the CPU temperature counting the Performance cores too, a Fans row above Battery (pictures `Design/fans/`, approved with that change), and network speeds in Kbit/s and Mbit/s with a choice in Settings to go back to KB/s and MB/s. The Neural Engine is dropped ("no need for the NPU"). 0.12.0 (2026-12-10; committed and pushed 2026-12-11, not released): a Devices row under Battery with the batteries of other devices (mouse, keyboard, headphones, game controller), his pick 1 in `Design/devices/`.** Roadmap and history: `DEV-LOG.md`. `README.md` is the public page for people who use Baro
 (plain language, no phases; its pictures come from `Scripts/readme-pictures.swift`, into `docs/`).
 
 **Target Macs:** the current MacBook Pro (Apple M5 Pro, Mac17,8, 6 Super + 12
@@ -111,8 +111,9 @@ Baro/
                 (byte counters, the connection in use, Wi-Fi details), NetworkDetails (each app's
                 network use via `nettop`, and the Wi-Fi, off the main thread), BatterySensor
                 (AppleSmartBattery), EnergyList (each app's energy, `ri_energy_nj`), FanSensor
-                (the fans' speeds and ranges from the SMC)
-    Modules/    CPU/, Memory/, Storage/, GPU/, Network/, Fans/, Battery/: one module and its panel view each
+                (the fans' speeds and ranges from the SMC), DeviceBatteries (other devices'
+                batteries: macOS's accessory list, game controllers)
+    Modules/    CPU/, Memory/, Storage/, GPU/, Network/, Fans/, Battery/, Devices/: one module and its panel view each
     Update/     UpdateFeed (latest.json, version order), Updater (check, download, verify,
                 swap), UpdateWindow (the window, SwiftUI)
     UI/         Format, Palette (validated colours), IconRenderer (styles B and D, network speeds),
@@ -123,7 +124,8 @@ Baro/
 
 - **One module per reading.** `TelemetryModule`: `id`, `title`, `rowIcon` (the row's icon: an SF Symbol, or a `DrawnIcon` Baro draws when Apple has none), `isAvailable` (false
   hides the row, e.g. Battery on a Mac Studio), `menuInterval`, `sample(_ level:)` with
-  `.icon` / `.menu` / `.panel`, and `row: RowSummary` (value, detail, bar fraction, alert
+  `.icon` / `.menu` / `.panel`, `isShown` (false hides the row until the menu next opens: Devices
+  with none connected), and `row: RowSummary` (value, detail, bar fraction, alert
   level for the bar colour), `backgroundInterval` (light reads while the menu is closed:
   RAM pressure every 15 s) and `makePanelView()` (its side panel; nil shows a placeholder).
   Adding a reading = one new
@@ -201,6 +203,19 @@ Baro's own checks (2026-12-05). Re-check each on the Mac Studio.
 - SMC temperature keys on M5 Pro: `Tp*` CPU (the Super cores), `Tm*` CPU (the Performance
   cores, found 2026-12-08), `Tg*` GPU, `TH0*` SSD, `TB0T`–`TB2T` battery, `TW0P` Wi-Fi. M5 has no
   `Te*` keys. Intel key names mean something else.
+- Other devices' batteries (2026-12-10): the public `IOPSCopyPowerSourcesList(IOPSCopyPowerSourcesInfo())`
+  lists only the Mac's own battery. `pmset -g accps` shows the accessories too, through
+  `IOPSCopyPowerSourcesByType` (not in the SDK's headers; dlsym): asked for type 4 it gave a Bluetooth LE
+  mouse and keyboard as `Type` "Accessory Source" with `Name`, `Current Capacity`/`Max Capacity`, `Low
+  Warn Level` 20, `Power Source State` ("Battery Power"), `Transport Type` "Bluetooth LE", vendor and
+  product IDs, and `Accessory Category`, which said "Mouse" for the keyboard too. Their HID usages
+  (keyboard, mouse and pointer on both) can't tell them apart either, so a kind needs the name as well.
+  No `BatteryPercent` in the IORegistry for them (Apple's own Magic devices put theirs there). AirPods
+  came in the same list: one "Combined" entry (category Headset, with Left and Right in `Combined Parts`)
+  and the case on its own (category "Audio Battery Case"), with `Is Charging`; device names are the
+  owner's own ("<name>'s AirPods Pro"), so they stay in the app and out of pictures and notes. One read
+  of the list: 0.16 ms, 0.06 ms of processor time. Game controllers: `GCController` gives
+  `battery.batteryLevel` and `batteryState`; none was connected to try.
 - Fans (2026-12-08): `FNum` = 2; `F0Ac`/`F1Ac` the speeds, `F0Mn`/`F1Mn` 1,350 (lowest while
   turning), `F0Mx` 5,349 and `F1Mx` 5,777 (top), all floats, read without admin rights. In light use
   both stop (0 rpm); after 40 s of all cores busy they came on at about 1,350 and 1,460 (one rests
@@ -370,6 +385,10 @@ Baro's own checks (2026-12-05). Re-check each on the Mac Studio.
     MB/s (Settings, `networkInBytes`), everywhere network speeds show (`Format.networkRate`, and
     `shortRate` beside the icon, whose width follows the unit); the SSD's stay in bytes (`Format.rate`). Its longer name pushes its own detail line right
     (`MenuRowView`).
+  - Devices (0.12.0, SF Symbol `computermouse`, under Battery; shown only while a device with a battery
+    is connected, looked at as the menu opens): the lowest charge among the devices that aren't
+    charging, with "4 devices · lowest: keyboard" (one device: its state and kind); bar green while
+    charging, red from the level macOS warns at (20%), blue otherwise; the icon red when low.
   - Fans (0.11.0, SF Symbol `fan`, above Battery as he asked; hidden on a Mac without fans): the fans'
     average speed ("2,950 rpm", to the nearest 10) with "2 fans · 53% of top speed", "their lowest
     speed" (within 10% of it), or "Off · resting, the Mac is cool"; the bar is the share of top
@@ -416,6 +435,11 @@ Baro's own checks (2026-12-05). Re-check each on the Mac Studio.
   the chosen range (one line: the fans' own lines lay on top of each other), and the CPU and GPU
   temperatures as their rows last read them (`Temperatures.current`, so no module reads another's).
   Baro only reads the fans.
+- Devices side panel (0.12.0; pictures `Design/devices/`): each device with its symbol (by kind: the name
+  first, then macOS's category, which called a keyboard "Mouse"), name, charge bar and state
+  ("Bluetooth · Mouse", "Low: charge it soon · Keyboard", "Charging · Headphones"). Its height follows
+  the number of devices (`fitToContent`). No graph: the approved picture had a Charge graph, built and
+  then taken out on request (2026-12-11); `HistoryStore` drops the "device …" graphs that build saved.
 - Every panel's graph answers the pointer (2026-12-07, on request): a thin line marks the reading
   under it and a solid label shows its value and time ("User 19% · System 6%", "9:39:30 AM"),
   above the graph (below it in the Network panel). `CardPanelView.drawHover`; each `History` point
@@ -436,7 +460,8 @@ Baro's own checks (2026-12-05). Re-check each on the Mac Studio.
   speed while its speeds are in the menu bar), memory every 5 s and the battery's charge every 15 s
   (0.10.0, for the graphs; until then RAM pressure every 15 s), the CPU and GPU temperatures every
   4 s (0.11.0, `Temperatures.readForGraph`: every CPU sensor, six of the GPU's), the fans every 4 s
-  (0.11.0). App lists only while a panel is open.
+  (0.11.0). Other devices' batteries are read only while the menu is open (0.12.0). App lists only
+  while a panel is open.
 - Updates (0.8.0, Phase 5; pictures `Design/updates/`):
   - **Checks:** a check 60 s after launch, then every 6 h (1 h after a failed one), unless the
     setting is off. A newer version adds `UpdateBannerView` under the menu's header, and the

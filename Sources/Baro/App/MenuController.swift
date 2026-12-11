@@ -161,6 +161,8 @@ final class MenuController: NSObject, NSMenuDelegate {
             isOpen = true
             onOpen?()      // reads every module straight away
             refreshRows()
+            // A row with nothing to show right now (no device with a battery) hides until next time.
+            for row in rows where row.item.isHidden == row.module.isShown { row.item.isHidden = !row.module.isShown }
             for row in rows { (row.panelView as? CardPanelView)?.fitToContent() }
         } else if let row = rows.first(where: { $0.panelMenu === menu }) {
             openPanelID = row.module.id

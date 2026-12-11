@@ -58,6 +58,8 @@ a test release first, then promoted.
 - [x] **Fans** (2026-12-08): pictures approved with one change (the row above Battery), built into
       0.11.0 the same day (released the same day). The Neural Engine is dropped: "no need for the
       NPU". Network speeds in bits (with a choice in Settings) came in the same release.
+- [x] **Device batteries** (asked 2026-12-10: mouse, keyboard, game controller): his pick 1, one
+      Devices row under Battery, built the same day (0.12.0, not committed yet).
 - [ ] **Later:** Power (watts).
 - [ ] **Mac Studio day:** install it, check that its core groups and sensors appear by
       themselves, add its sensor names to the table.
@@ -1594,3 +1596,102 @@ not released (no test release yet; friends' copies are offered nothing). Before 
 - The release holds the disk image, the zip and the feed. This Mac's copy is offered nothing ("No
   newer version (this copy is 0.11.0)") and still has the release's code hash.
 - Friends' copies offer 0.11.0 at their next check.
+
+## 2026-12-10 — Other devices' batteries: pictures first
+
+**Request:** "under the battery can we add other devices batteries too? Like, for example, mouse
+keyboard and game controller?"
+
+**What this Mac reports** (checked before drawing):
+
+- **Found through `pmset`'s list:** two Bluetooth LE devices, a Logitech mouse at 90% and a Logitech
+  keyboard at 50%, along with the Mac's own battery. Baro can read the same list without admin rights.
+  The call isn't in Apple's published headers, so Baro would look it up while running and simply
+  show no devices if a future macOS drops it.
+- **Each device comes with:** its name, its charge, the level macOS warns at (20%), whether it is on
+  battery, and its connection.
+- **The device's kind is unreliable:** macOS calls the keyboard a "Mouse", and the devices' input
+  descriptions can't tell the two apart (both declare keyboard, mouse and pointer). So Baro would use
+  the name as well to pick the icon.
+- **Apple's own Magic devices** put their charge in another place (the IORegistry). None is
+  connected here, so that wasn't tried.
+- **Game controllers:** their charge comes from Apple's game controller support. None was connected,
+  so it couldn't be tried yet.
+
+**Pictures:** `Design/devices/devices-light.png` and `devices-dark.png` (made-up devices):
+
+1. (my pick) One "Devices" row under Battery: the lowest charge and whose it is, red from 20% down.
+   Its panel lists each device with its charge and what it is doing, then all of them over the
+   chosen time; a gap means a device wasn't connected. It also works on a Mac Studio, where the
+   Battery row is hidden, and hides when no such device is connected.
+2. A row for each device under Battery: easier to see at a glance, but the menu grows by a row per
+   device, and rows come and go as devices connect.
+
+Inside the Battery panel was left out: on a Mac Studio there is no Battery row to open.
+
+**Open:** his pick. Then connect a game controller to check what it reports.
+
+## 2026-12-10 — Devices: built (0.12.0)
+
+**Request:** "Build option 1": one Devices row under Battery, with its panel.
+
+**What changed:**
+
+- **The reader** (`DeviceBatteries`) reads macOS's list of accessory batteries (what `pmset -g accps`
+  shows) and adds game controllers through Apple's game controller support, unless the list already
+  has them.
+  - By then the list also held his AirPods (the earbuds together, and the case on its own), so
+    headphones came in as well.
+  - A device's kind is taken from its name first, then from macOS's category: macOS calls his
+    keyboard a "Mouse", and its name gives it away.
+- **The row** shows the lowest charge among the devices that aren't charging, and whose it is:
+  "50% · 4 devices · lowest: keyboard". It is red from 20% down (the level macOS warns at). It hides
+  whenever no such device is connected; that is checked each time the menu opens, which modules can
+  now ask for (`isShown`).
+- **The panel** lists each device with its icon, name, charge bar and state, then their charge over
+  the chosen time.
+  - Each device keeps its own graph, saved with the others; a graph is dropped once it has nothing
+    from the last day.
+  - The pointer's label lists every device's charge at that moment. With three devices it didn't fit
+    one line, so labels can now take more lines, and this one sits above the graph: the one change
+    from the picture.
+- **With the menu closed**, the devices are read every 20 s for the graphs (one list costs 0.06 ms of
+  processor time). That is often enough for the 5-minute graph to draw lines rather than dots.
+- Version 0.12.0 (build 28), with its line in CHANGELOG.
+
+**Checked:**
+
+- `--selftest` against `pmset -g accps`: the earbuds case 61%, the AirPods 80% and charging, the mouse
+  90% and the keyboard 50%, the same four figures. The keyboard is called a keyboard.
+- `--render`: the panel, light and dark, with the pointer on the graph (the label on two lines), and
+  the menu with the Devices row. Looked at. Every other pointer label looks as before.
+- Installed in /Applications as 0.12.0.
+
+**Not tried yet:** a game controller (none connected), and Apple's Magic devices (none here).
+- **Cost** with the menu closed (`ps -o time=` over 90 s, about 4 minutes after starting): 0.72% of
+  one core, the same as 0.11.0, with a 19 MB footprint before the menu was first opened.
+- The 5-minute save holds the four devices' graphs, 14 readings each in the last 5 minutes.
+
+## 2026-12-11 — Devices: the graph taken out (0.12.0, build 29)
+
+**Request:** "remove the graph from the device batteries panel".
+
+**What changed:**
+
+- **The panel** is now the list of devices alone: each one's icon, name, charge bar and state.
+- **No reading with the menu closed:** with no graph to fill, Baro no longer reads the devices every
+  20 s. They are read as the menu opens (which also decides whether the row shows), then every 5 s
+  while it is open.
+- **No saved history:** the devices' graphs are no longer saved. The ones the first 0.12.0 build
+  saved on this Mac are dropped from `graphs.json` the next time Baro starts.
+- **The pointer's label** went back to one line. It had been made to wrap only for that graph; every
+  other graph's label is one line.
+- Still 0.12.0 (build 29), not committed. The CHANGELOG line no longer mentions the charge over time.
+
+**Checked:** built without warnings. `--render` drew the panel with the list alone. Installed;
+`--selftest` still reads the four devices (earbuds case 61%, AirPods 80% charging, mouse 90%,
+keyboard 50%).
+
+**Committed and pushed** on his word ("commit and push"): 0.12.0 (build 29) is on GitHub's `main`,
+not released (no test release yet; friends' copies are offered nothing). Before it:
+`Scripts/test-update.sh`: 19 passed, and a scan of the changes and pictures found nothing personal.

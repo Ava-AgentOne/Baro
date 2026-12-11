@@ -131,7 +131,8 @@ final class HistoryStore {
             .appendingPathComponent("graphs.json")
         if let data = try? Data(contentsOf: file),
            let saved = try? JSONDecoder().decode([String: GraphSeries].self, from: data) {
-            all = saved
+            // Device batteries had a graph each for a day before release (2026-12-10); not kept now.
+            all = saved.filter { !$0.key.hasPrefix("device ") }
         }
     }
 

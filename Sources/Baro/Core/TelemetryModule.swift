@@ -48,6 +48,9 @@ protocol TelemetryModule: AnyObject {
     var rowIcon: RowIcon? { get }
     /// False hides the row, e.g. a battery module on a Mac Studio.
     var isAvailable: Bool { get }
+    /// False hides the row for now, looked at each time the menu opens (Devices, 2026-12-10: none
+    /// connected). `isAvailable` is for good.
+    var isShown: Bool { get }
     /// Seconds between reads while the menu is open. Slow-changing readings use more.
     var menuInterval: TimeInterval { get }
     func sample(_ level: SampleLevel)
@@ -61,6 +64,7 @@ protocol TelemetryModule: AnyObject {
 
 extension TelemetryModule {
     var rowIcon: RowIcon? { nil }
+    var isShown: Bool { true }
     var backgroundInterval: TimeInterval? { nil }
     func makePanelView() -> NSView? { nil }
 }

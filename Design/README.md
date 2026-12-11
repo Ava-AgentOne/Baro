@@ -162,3 +162,15 @@ readings are made up, in the range this MacBook's fans report.
 
 **Approved and built (2026-12-08, 0.11.0):** "looks great, move it above the battery in the main
 panel". The picture was redrawn with Fans above Battery, and built as drawn.
+
+**Other devices' batteries (2026-12-10):** `devices/devices-light.png` and `devices/devices-dark.png`,
+drawn by `devices/draw_device_screens.swift` with Baro's own code. 1 (proposed) One "Devices" row
+under Battery showing the lowest charge and whose it is, with a panel listing each device (its
+charge and what it is doing) and all of them over the chosen time. 2 A row for each device under
+Battery. Both in the battery's colours: green while charging, red from 20% down. The devices and
+their charge are made up.
+
+**Approved and built (2026-12-10, 0.12.0):** "Build option 1". Built as drawn, except that the
+pointer's label on the Charge graph sat above it and wrapped onto a second line, since three devices'
+readings didn't fit the panel's width on one. **2026-12-11:** "remove the graph from the device
+batteries panel": the panel is now the list of devices alone.

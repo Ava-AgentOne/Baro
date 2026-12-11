@@ -10,6 +10,7 @@ enum ModuleRegistry {
             NetworkModule(),
             FansModule(temperatures: temperatures),   // above Battery, as he asked (2026-12-08)
             BatteryModule(temperatures: temperatures),
+            DevicesModule(),   // other devices' batteries, under Battery (2026-12-10)
         ]
         return all.filter { $0.isAvailable }
     }
