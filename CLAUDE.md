@@ -508,8 +508,9 @@ Baro's own checks (2026-12-05). Re-check each on the Mac Studio.
   - Downloads go to `~/Library/Caches/<bundle id>/Update/pending`, which is removed at the next
     launch after its `swap.log` goes into the system log (subsystem `com.avaagentone.baro`,
     category `update`).
-- Settings window (menu › Settings…, ⌘,, or reopening the app), two tabs since 1.0.0: "Baro" and
-  "Game overlay" (`OverlaySettingsView`, 660 pt tall, scrolls). Baro's tab: icon style, colour or plain,
+- Settings window (menu › Settings…, ⌘,, or reopening the app), two parts since 1.0.0, chosen with a
+  two-part switch at the top (a SwiftUI tab view's tabs came out blank in the README's picture):
+  "Baro" and "Game overlay" (`OverlaySettingsView`, 660 pt tall, scrolls). Baro's part: icon style, colour or plain,
   refresh speed ("Refresh", 1/2/5 s while the menu is closed; labelled "Updates" until 0.8.0),
   network speeds in the menu bar (0.9.0; the section is called "Menu bar" since then), network speeds in
   bits or bytes (0.11.0, under "Menu and panels"),

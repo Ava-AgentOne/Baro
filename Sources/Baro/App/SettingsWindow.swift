@@ -47,6 +47,16 @@ struct SettingsView: View {
     let chip: String
     @ObservedObject var updater: Updater
     let openUpdate: () -> Void
+    /// 0: Baro's own settings; 1: the game overlay's (since 1.0.0).
+    @State private var tab: Int
+
+    init(coreGroupSizes: [Int], chip: String, updater: Updater, openUpdate: @escaping () -> Void, tab: Int = 0) {
+        self.coreGroupSizes = coreGroupSizes
+        self.chip = chip
+        self.updater = updater
+        self.openUpdate = openUpdate
+        _tab = State(initialValue: tab)
+    }
 
     @AppStorage(Settings.Key.iconStyle) private var iconStyle = IconStyle.graph.rawValue
     @AppStorage(Settings.Key.plainIcon) private var plainIcon = false
@@ -62,11 +72,19 @@ struct SettingsView: View {
         Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "–"
     }
 
-    /// Two tabs since 1.0 (2026-12-11): Baro's own settings, and the game overlay's.
+    /// Two parts since 1.0 (2026-12-11): Baro's own settings, and the game overlay's, chosen with a
+    /// two-part switch at the top (a tab view's tabs came out blank in the README's picture).
     var body: some View {
-        TabView {
-            general.tabItem { Text("Baro") }
-            OverlaySettingsView().tabItem { Text("Game overlay") }
+        VStack(spacing: 0) {
+            Picker("", selection: $tab) {
+                Text("Baro").tag(0)
+                Text("Game overlay").tag(1)
+            }
+            .pickerStyle(.segmented)
+            .labelsHidden()
+            .fixedSize()
+            .padding(.top, 14)
+            if tab == 0 { general } else { OverlaySettingsView() }
         }
     }
 

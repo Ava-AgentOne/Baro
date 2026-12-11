@@ -362,6 +362,7 @@ enum SelfTest {
             pieces.append(MenuRowView(title: module.title, icon: module.rowIcon, summary: module.row))
         }
         pieces += [MenuSeparatorView(),
+                   MenuActionView(title: "Show game overlay", shortcut: "⌃⌥⌘O", roundBottom: false) {},
                    MenuActionView(title: "Settings…", shortcut: "⌘,", roundBottom: false) {},
                    MenuActionView(title: "Quit Baro", shortcut: "⌘Q", roundBottom: true) {}]
         renderPanel(stacked(pieces), name: "menu", folder: folder)
@@ -436,9 +437,14 @@ enum SelfTest {
             save(scene, to: "\(folder)/overlay-\(layout.rawValue).png") { rect in
                 NSGradient(colors: [NSColor(hex: 0x1b1440), NSColor(hex: 0x6b2f6e), NSColor(hex: 0xe08a5a)])?.draw(in: rect, angle: -90)
             }
+            // The same on nothing, for the README's made-up game (Scripts/readme-pictures.swift).
+            view.removeFromSuperview()
+            view.frame = NSRect(origin: .zero, size: size)
+            save(view, to: "\(folder)/overlay-\(layout.rawValue)-clear.png") { _ in }
         }
         for (mode, appearance) in [("light", NSAppearance.Name.aqua), ("dark", NSAppearance.Name.darkAqua)] {
-            let hosting = NSHostingView(rootView: OverlaySettingsView())
+            let hosting = NSHostingView(rootView: SettingsView(coreGroupSizes: profile.coreGroups.map(\.cores), chip: profile.chip,
+                                                               updater: Updater(arguments: []), openUpdate: {}, tab: 1))
             let window = NSWindow(contentRect: NSRect(origin: .zero, size: hosting.fittingSize),
                                   styleMask: [.titled], backing: .buffered, defer: false)
             window.appearance = NSAppearance(named: appearance)

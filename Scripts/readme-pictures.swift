@@ -11,6 +11,8 @@
 //                                               pointer resting on its graph
 //   panels-light.png, panels-dark.png           the memory, SSD and GPU panels, and under them the
 //                                               network, fans (the devices under it) and battery panels
+//   overlay.png                                 the game overlay's list over a made-up game
+//   overlay-layouts.png                         its other two layouts: the strip and the graphs
 // and copies the app icon, the menu bar icons and the Settings window.
 
 import AppKit
@@ -262,7 +264,78 @@ scaleIcon: do {
 }
 
 // As they are: the menu bar icons (drawn 6 times larger) and the Settings window.
-for name in ["icon-graph", "icon-cores", "icon-graph-network", "settings"] {
+// The game overlay (1.0): the list over a made-up game (only shapes: no real game is shown), and the
+// strip and the graphs on their own.
+enum GameScene {
+    static func draw(in rect: NSRect, crosshair: Bool = true) {
+        NSGradient(colors: [colour(0x0b1030), colour(0x3a1d5c), colour(0xc2507a), colour(0xf3a25b)],
+                   atLocations: [0, 0.45, 0.78, 1], colorSpace: .sRGB)?.draw(in: rect, angle: 90)
+        let sun = NSPoint(x: rect.minX + rect.width * 0.62, y: rect.minY + rect.height * 0.62)
+        NSGradient(colors: [colour(0xffe2a8, 0.95), colour(0xffb36b, 0)])?
+            .draw(fromCenter: sun, radius: 0, toCenter: sun, radius: rect.height * 0.32, options: [])
+        for (hex, base, swing, seed) in [(0x5b2a6e, 0.66, 0.13, 1.3), (0x34194d, 0.74, 0.11, 2.1), (0x170c2b, 0.84, 0.09, 3.4)]
+            as [(UInt32, CGFloat, CGFloat, Double)] {
+            let ridge = NSBezierPath()
+            ridge.move(to: NSPoint(x: rect.minX, y: rect.maxY))
+            for step in 0...48 {
+                let f = CGFloat(step) / 48
+                let wave = sin(Double(f) * 7 + seed) * 0.55 + sin(Double(f) * 17 + seed * 2) * 0.3 + sin(Double(f) * 3 + seed) * 0.4
+                ridge.line(to: NSPoint(x: rect.minX + f * rect.width, y: rect.minY + rect.height * (base - swing * CGFloat(wave) * 0.5)))
+            }
+            ridge.line(to: NSPoint(x: rect.maxX, y: rect.maxY))
+            ridge.close()
+            colour(hex).setFill()
+            ridge.fill()
+        }
+        // The game's own markings: health, a round map, a crosshair.
+        let health = NSRect(x: rect.minX + 28, y: rect.maxY - 42, width: 190, height: 12)
+        colour(0xffffff, 0.25).setFill()
+        NSBezierPath(roundedRect: health, xRadius: 6, yRadius: 6).fill()
+        colour(0xe5484d).setFill()
+        NSBezierPath(roundedRect: NSRect(x: health.minX, y: health.minY, width: health.width * 0.72, height: health.height),
+                     xRadius: 6, yRadius: 6).fill()
+        let map = NSRect(x: rect.maxX - 118, y: rect.maxY - 118, width: 90, height: 90)
+        colour(0x000000, 0.35).setFill()
+        NSBezierPath(ovalIn: map).fill()
+        colour(0xffffff, 0.5).setStroke()
+        let ring = NSBezierPath(ovalIn: map.insetBy(dx: 1, dy: 1))
+        ring.lineWidth = 1.5
+        ring.stroke()
+        colour(0xffd166).setFill()
+        NSBezierPath(ovalIn: NSRect(x: map.midX - 4, y: map.midY - 4, width: 8, height: 8)).fill()
+        guard crosshair else { return }
+        let centre = NSPoint(x: rect.midX, y: rect.midY + 12)
+        colour(0xffffff, 0.8).setStroke()
+        for (dx, dy) in [(-1, 0), (1, 0), (0, -1), (0, 1)] as [(CGFloat, CGFloat)] {
+            let line = NSBezierPath()
+            line.move(to: NSPoint(x: centre.x + dx * 6, y: centre.y + dy * 6))
+            line.line(to: NSPoint(x: centre.x + dx * 14, y: centre.y + dy * 14))
+            line.lineWidth = 2
+            line.stroke()
+        }
+    }
+}
+
+overlay: do {
+    let list = load("overlay-list-clear.png")
+    let width: CGFloat = 1200, height: CGFloat = 675
+    save("overlay.png", width: width, height: height) {
+        GameScene.draw(in: NSRect(x: 0, y: 0, width: width, height: height))
+        drawImage(list.image, in: NSRect(x: 18, y: 18, width: list.size.width, height: list.size.height))
+    }
+    let strip = load("overlay-strip-clear.png"), graphs = load("overlay-graphs-clear.png")
+    let margin: CGFloat = 28, gap: CGFloat = 24
+    let sheetWidth = margin * 2 + max(strip.size.width, graphs.size.width)
+    let sheetHeight = margin * 2 + strip.size.height + gap + graphs.size.height
+    save("overlay-layouts.png", width: sheetWidth, height: sheetHeight) {
+        GameScene.draw(in: NSRect(x: 0, y: 0, width: sheetWidth, height: sheetHeight), crosshair: false)
+        drawImage(strip.image, in: NSRect(x: (sheetWidth - strip.size.width) / 2, y: margin, width: strip.size.width, height: strip.size.height))
+        drawImage(graphs.image, in: NSRect(x: (sheetWidth - graphs.size.width) / 2, y: margin + strip.size.height + gap,
+                                           width: graphs.size.width, height: graphs.size.height))
+    }
+}
+
+for name in ["icon-graph", "icon-cores", "icon-graph-network", "settings", "settings-overlay"] {
     for look in looks {
         let file = "\(name)-\(look.name).png"
         try? FileManager.default.removeItem(atPath: "\(out)/\(file)")

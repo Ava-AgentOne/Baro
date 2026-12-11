@@ -1863,3 +1863,30 @@ his controller connected, and his choice of shortcut if ⌃⌥⌘O clashes with 
 is on GitHub's `main`, not released (no 1.0.0 test release yet; friends' copies are offered nothing).
 Before it: `Scripts/test-update.sh`: 19 passed, and a scan of the changes and pictures found nothing
 personal.
+
+## 2026-12-11 — 1.0.0: the README, then the test release
+
+**Request:** "Yes, prepare it": update the README and make the 1.0.0 test release.
+
+**README:**
+
+- **Text:**
+  - The tagline adds "an overlay of live readings for your games", and the introduction says to press
+    ⌃⌥⌘O while playing.
+  - The features gain "A game overlay", and "Light on your Mac" says what it costs while it shows.
+  - A new section, "The game overlay": how to show it, what Settings › Game overlay holds, and how FPS
+    works.
+  - The Settings list gains the overlay's part.
+  - A new question explains why FPS needs Screen Recording.
+- **Pictures:**
+  - `docs/overlay.png`: the list over a made-up game. Only shapes: no real game is shown.
+  - `docs/overlay-layouts.png`: the strip and the graphs.
+  - The Settings pictures, now including its game-overlay part.
+  - The main picture's menu with "Show game overlay".
+  - `--render` now also draws each layout on nothing (`overlay-*-clear.png`) for
+    `Scripts/readme-pictures.swift`.
+- **One change to the app on the way** (build 32): Settings' two parts are chosen with a two-part
+  switch at the top instead of a tab view, whose tabs came out blank in the picture. It is the same
+  kind of switch as the overlay's layout choice.
+- Every picture was looked at: made-up readings and the made-up game; the Settings pictures show this
+  Mac's own choices, as before.

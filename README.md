@@ -6,7 +6,8 @@
 
 <p align="center">
   A small system monitor that lives in your Mac's menu bar.<br>
-  CPU, memory, SSD, GPU, network, fans and batteries at a glance, with a detailed panel for each.
+  CPU, memory, SSD, GPU, network, fans and batteries at a glance, with a detailed panel for each,<br>
+  and an overlay of live readings for your games.
 </p>
 
 <p align="center">
@@ -32,7 +33,8 @@ Baro shows how hard your Mac is working, right in the menu bar. Its icon is a sm
 that rises and falls with the CPU, and it can show your network speed beside it. Click it to see
 the CPU, memory, SSD, GPU, network, fans and, on a MacBook, the battery, each with its live number,
 then rest the pointer on any of them for the details. When a wireless mouse, keyboard, headphones or
-game controller is connected, a Devices row shows which one needs charging first.
+game controller is connected, a Devices row shows which one needs charging first. Playing a game?
+Press ⌃⌥⌘O and a small overlay of live readings floats over it, FPS included.
 
 ## Features
 
@@ -67,11 +69,16 @@ game controller is connected, a Devices row shows which one needs charging first
   time your Mac was asleep.
 - **Any moment in the graphs.** Rest the pointer on a graph in any panel to see the reading at
   that moment and its time.
+- **A game overlay.** Press ⌃⌥⌘O, or choose Show game overlay in the menu, and a small see-through
+  panel of live readings floats over your game, even in full screen: FPS, CPU and GPU use and
+  temperature, memory, fans, network, your controller's battery and the time. Clicks go straight
+  through it, and it stays out of your screenshots and recordings unless you say otherwise.
 - **Made for Apple Silicon.** Baro asks your Mac what it has (chip, core groups and their names,
   memory, sensors) instead of assuming a model, and leaves out anything it can't read.
 - **Light on your Mac.** Under one percent of one core while the menu is closed (about half a
   percent without the network speeds). App lists and full sensor sweeps run only while a panel is
-  open.
+  open. The game overlay adds about one and a half percent of one core while it shows, and nothing
+  when it's hidden.
 - **Light or dark.** Follows your Mac, or pick one. The menu bar icon comes in colour or in plain
   black and white, like Apple's own icons.
 - **Keeps itself up to date.** Baro tells you when a new version is ready and installs it when you
@@ -123,6 +130,28 @@ beside either style:
   </picture>
 </p>
 
+## The game overlay
+
+Press **⌃⌥⌘O**, or choose **Show game overlay** in Baro's menu, to show live readings over your game,
+even in full screen. Press it again to hide them. Everything about it is chosen in
+**Settings › Game overlay**: the layout, which readings and in what order, where it sits (or drag it
+while Settings is open), its size, how dark its background is, its colours and how often it updates.
+
+<p align="center">
+  <img src="docs/overlay.png" width="600" alt="Baro's game overlay, a list of live readings, in the top-left corner of a made-up game">
+</p>
+
+It also comes as a strip across the top of the screen, or as small graphs of the last minute:
+
+<p align="center">
+  <img src="docs/overlay-layouts.png" width="852" alt="The game overlay as a strip, and as small graphs">
+</p>
+
+**FPS:** macOS doesn't let an app read another app's frame rate, so Baro counts the new frames your
+screen shows each second. In a full-screen game that is the game's frame rate, up to your display's
+refresh rate. It needs your OK for Screen Recording: macOS asks when you tick FPS. Or switch on
+Apple's own frame-rate counter for games, in the same place.
+
 ## Install
 
 Baro needs a Mac with Apple Silicon (M1 or newer) and macOS 14 or newer.
@@ -150,6 +179,8 @@ Choose **Settings…** at the bottom of Baro's menu, or open Baro again from App
 - **Appearance:** automatic, light or dark, for the menu and the panels.
 - **Open Baro at login.**
 - **Software update:** check for new versions automatically, or check now.
+- **Game overlay** (its own tab): show it, its shortcut, layout, position, size, background, colours,
+  refresh, whether screenshots and recordings show it, the readings and their order, and FPS.
 
 <details>
   <summary>See the Settings window</summary>
@@ -157,6 +188,10 @@ Choose **Settings…** at the bottom of Baro's menu, or open Baro again from App
     <picture>
       <source media="(prefers-color-scheme: dark)" srcset="docs/settings-dark.png">
       <img src="docs/settings-light.png" width="380" alt="Baro's Settings window">
+    </picture>
+    <picture>
+      <source media="(prefers-color-scheme: dark)" srcset="docs/settings-overlay-dark.png">
+      <img src="docs/settings-overlay-light.png" width="380" alt="The Game overlay tab of Baro's Settings window">
     </picture>
   </p>
 </details>
@@ -182,6 +217,13 @@ purpose and frees it when apps need it.
 
 On macOS 26 and newer, check System Settings › Menu Bar and make sure Baro is allowed. On a
 crowded menu bar, macOS also hides icons that don't fit, for example behind the camera notch.
+
+#### Why does FPS need Screen Recording?
+
+To count the frames your screen shows, Baro uses macOS's screen capture, which needs that permission.
+It looks only at a tiny 32 × 18 copy of the screen to see whether the picture changed, keeps nothing,
+and does it only while the overlay shows FPS. Baro isn't signed through Apple's paid developer
+program, so macOS may ask again after an update.
 
 #### Which devices show their battery?
 
