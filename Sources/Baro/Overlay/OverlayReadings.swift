@@ -27,7 +27,7 @@ final class OverlayReadings {
     private let network: NetworkModule?
     private let devices: DevicesModule?
     private let battery: BatteryModule?
-    /// The screen's new frames a second (`FrameCounter`), nil while it isn't counting.
+    /// The window server's frames a second (`WindowServerFrames`), nil when macOS doesn't say.
     var framesPerSecond: () -> Double? = { nil }
     private let clock: DateFormatter = {
         let formatter = DateFormatter()
@@ -96,7 +96,7 @@ final class OverlayReadings {
         }
         switch reading {
         case .fps:
-            // "–" until it counts (or without the Screen Recording permission).
+            // The window server's frames a second (WindowServerFrames); "–" if macOS doesn't say.
             guard let rate = framesPerSecond() else { return one("–") }
             return one("\(Int(rate.rounded()))", graph: rate, fixed: false)
         case .cpuUse:

@@ -14,6 +14,9 @@ APP="$WORK/app/Baro.app"
 LSREGISTER=/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister
 passed=0
 failed=0
+# Releases are signed with Baro's certificate when this Mac has it (Scripts/make-signing-cert.sh).
+SIGN_ID=""
+[[ "$(security find-identity -p codesigning 2>/dev/null)" == *'"Baro Code Signing"'* ]] && SIGN_ID="Baro Code Signing"
 
 ok() { echo "  ok: $*"; passed=$((passed + 1)); }
 bad() { echo "  FAILED: $*"; failed=$((failed + 1)); }
@@ -31,9 +34,12 @@ defaults delete "$TEST_ID" >/dev/null 2>&1
 
 tool() { swift Scripts/release-tool.swift "$@"; }
 
-# A copy of build/Baro.app: destination, version, public key ("" for none).
+# A copy of build/Baro.app: destination, version, public key ("" for none), and "release" to sign
+# it the way releases are signed (with Baro's certificate, when this Mac has it). The installed
+# copies stay ad hoc, like every copy made before 1.0.0, so a good update also shows that such a
+# copy accepts an update signed with the certificate.
 make_copy() {
-  local dest="$1" version="$2" key="$3" plist="$1/Contents/Info.plist"
+  local dest="$1" version="$2" key="$3" how="${4:-}" plist="$1/Contents/Info.plist"
   rm -rf "$dest"
   mkdir -p "$(dirname "$dest")"
   ditto build/Baro.app "$dest"
@@ -41,7 +47,11 @@ make_copy() {
   plutil -replace CFBundleShortVersionString -string "$version" "$plist"
   plutil -remove BaroUpdatePublicKey "$plist" 2>/dev/null
   if [[ -n "$key" ]]; then plutil -insert BaroUpdatePublicKey -string "$key" "$plist"; fi
-  codesign --force --sign - "$dest" 2>/dev/null
+  if [[ "$how" == release && -n "$SIGN_ID" ]]; then
+    codesign --force --timestamp=none --sign "$SIGN_ID" "$dest" 2>/dev/null
+  else
+    codesign --force --sign - "$dest" 2>/dev/null
+  fi
 }
 
 # A release in a folder: folder, version the feed claims, key file, its public key, and
@@ -52,7 +62,7 @@ make_feed() {
   local inner_version="${INNER_VERSION:-0.8.1}" inner_key="${INNER_KEY-$PUB}"
   local zip="Baro-$inner_version.zip"
   mkdir -p "$folder"
-  make_copy "$WORK/new/Baro.app" "$inner_version" "$inner_key"
+  make_copy "$WORK/new/Baro.app" "$inner_version" "$inner_key" release
   ditto -c -k --sequesterRsrc --keepParent "$WORK/new/Baro.app" "$folder/$zip"
   printf -- "- A test line.\n" > "$WORK/notes.txt"
   tool feed --version "$version" --zip "$folder/$zip" --url "${url:-file://$folder/$zip}" \
@@ -117,6 +127,11 @@ done
 pgrep -f "$APP/Contents/MacOS/Baro" >/dev/null && ok "it opened again" || bad "it didn't open again"
 [[ ! -e "$APP.previous" ]] && ok "no old copy left behind" || bad "$APP.previous is still there"
 codesign --verify --strict "$APP" 2>/dev/null && ok "its signature is intact" || bad "its signature is broken"
+if [[ -n "$SIGN_ID" ]]; then
+  signer=$(codesign -dvv "$APP" 2>&1 | sed -n 's/^Authority=//p')
+  [[ "$signer" == "$SIGN_ID" ]] && ok "it is signed with Baro's certificate now (the copy before was ad hoc)" \
+    || bad "it is signed by ${signer:-no certificate}, not Baro's certificate"
+fi
 [[ -z "$(xattr -p com.apple.quarantine "$APP" 2>/dev/null)" ]] && ok "no quarantine mark" || bad "it has a quarantine mark"
 grep -q "installing 0.8.1" "$WORK/run.log" && ok "it said what it was doing" || bad "$(tr '\n' ' ' <"$WORK/run.log")"
 sleep 1

@@ -16,7 +16,6 @@ struct OverlaySettingsView: View {
     @State private var order = OverlaySettings.order
     @State private var off = OverlaySettings.off
     @State private var fpsCounter = AppleFPSCounter.isOn
-    @State private var screenAllowed = FrameCounter.isAllowed
 
     var body: some View {
         Form {
@@ -67,8 +66,6 @@ struct OverlaySettingsView: View {
                         Toggle(reading.title, isOn: Binding(get: { !off.contains(reading) }, set: { on in
                             if on { off.remove(reading) } else { off.insert(reading) }
                             OverlaySettings.off = off
-                            // FPS counts the screen's frames: macOS asks for Screen Recording once.
-                            if on, reading == .fps, !FrameCounter.isAllowed { allowScreen() }
                         }))
                         .toggleStyle(.checkbox)
                         Spacer()
@@ -80,18 +77,10 @@ struct OverlaySettingsView: View {
                 }
             }
             Section("Frames per second") {
-                LabeledContent {
-                    if screenAllowed {
-                        Text("Allowed").foregroundStyle(.secondary)
-                    } else {
-                        Button("Allow…") { allowScreen() }
-                    }
-                } label: {
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text("Baro's FPS reading")
-                        Text("Counts the new frames your screen shows each second: a full-screen game's frame rate, up to your display's refresh rate. It needs the Screen Recording permission, which macOS may ask for again after a Baro update.")
-                            .font(.caption).foregroundStyle(.secondary)
-                    }
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("Baro's FPS reading")
+                    Text("How many frames macOS draws on screen each second: with a full-screen game in front, the game's frame rate. No permission needed.")
+                        .font(.caption).foregroundStyle(.secondary)
                 }
                 Toggle(isOn: $fpsCounter) {
                     VStack(alignment: .leading, spacing: 2) {
@@ -105,16 +94,6 @@ struct OverlaySettingsView: View {
         }
         .formStyle(.grouped)
         .frame(width: 440, height: 660)
-        // Back from System Settings: whether Screen Recording is allowed now.
-        .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
-            screenAllowed = FrameCounter.isAllowed
-        }
-    }
-
-    /// macOS's question the first time; System Settings' Screen Recording list after that.
-    private func allowScreen() {
-        if !FrameCounter.askPermission() { FrameCounter.openPrivacySettings() }
-        screenAllowed = FrameCounter.isAllowed
     }
 
     private func move(_ index: Int, by step: Int) {

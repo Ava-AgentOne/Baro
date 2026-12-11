@@ -147,10 +147,10 @@ It also comes as a strip across the top of the screen, or as small graphs of the
   <img src="docs/overlay-layouts.png" width="852" alt="The game overlay as a strip, and as small graphs">
 </p>
 
-**FPS:** macOS doesn't let an app read another app's frame rate, so Baro counts the new frames your
-screen shows each second. In a full-screen game that is the game's frame rate, up to your display's
-refresh rate. It needs your OK for Screen Recording: macOS asks when you tick FPS. Or switch on
-Apple's own frame-rate counter for games, in the same place.
+**FPS:** macOS doesn't let an app read another app's frame rate, so Baro shows how many frames macOS
+draws on screen each second. With a full-screen game in front, that is the game's frame rate: in a
+test it stayed within half a frame a second of Apple's own counter. It needs no permission. Or switch
+on Apple's own frame-rate counter for games, in the same place.
 
 ## Install
 
@@ -218,12 +218,12 @@ purpose and frees it when apps need it.
 On macOS 26 and newer, check System Settings › Menu Bar and make sure Baro is allowed. On a
 crowded menu bar, macOS also hides icons that don't fit, for example behind the camera notch.
 
-#### Why does FPS need Screen Recording?
+#### Where does the FPS come from?
 
-To count the frames your screen shows, Baro uses macOS's screen capture, which needs that permission.
-It looks only at a tiny 32 × 18 copy of the screen to see whether the picture changed, keeps nothing,
-and does it only while the overlay shows FPS. Baro isn't signed through Apple's paid developer
-program, so macOS may ask again after an update.
+From macOS's window server, the part of macOS that draws everything on screen: it counts the frames it
+draws each second. With a full-screen game in front, those are the game's frames. Anything else that
+moves on screen counts too, so with the game in the background the figure can be higher than the
+game's own. Reading it costs next to nothing, and it needs no permission.
 
 #### Which devices show their battery?
 

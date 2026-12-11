@@ -65,6 +65,10 @@ enum SelfTest {
                 + (device.connection.isEmpty ? "" : " (\(device.connection))")
         }.joined(separator: "; ")))
 
+        // The overlay's FPS (2026-12-11): the window server's frames a second, hidden function and all.
+        print("FPS     " + (WindowServerFrames.framesPerSecond().map { String(format: "%.1f frames a second (window server)", $0) }
+                            ?? "macOS doesn't say (CGSGetPerformanceData missing or failed)"))
+
         if let frequency = CPUFrequency() {
             _ = frequency.sample()
             Thread.sleep(forTimeInterval: 1)

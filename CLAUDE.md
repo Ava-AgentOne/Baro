@@ -18,7 +18,7 @@ new key himself. 0.9.0 (2026-12-07) adds the Network reading (pictures approved:
 menu bar, his pick B) and readings on hover in every panel graph: RELEASED to everyone the same
 day (test release first, which updated this Mac; then promoted on his word). 0.10.0 (2026-12-07,
 RELEASED to everyone the same day after its test release updated this Mac): the Battery reading, a 5m/1h/12h/1d switch
-on every graph but the SSD's with a day of readings saved, and the RAM graph showing memory used. 0.11.0 (2026-12-08, RELEASED to everyone the same day after its test release updated this Mac): a temperature graph under the use graph in the CPU and GPU panels (his pick, option 1 in `Design/temperature/`; RAM has no sensor), the CPU temperature counting the Performance cores too, a Fans row above Battery (pictures `Design/fans/`, approved with that change), and network speeds in Kbit/s and Mbit/s with a choice in Settings to go back to KB/s and MB/s. The Neural Engine is dropped ("no need for the NPU"). 1.0.0 (2026-12-11; committed and pushed, not released): the game overlay (all three layouts, his pick; `Design/overlay/`) on top of 0.12.0's Devices row. 0.12.0 (2026-12-10; committed and pushed 2026-12-11, README too; TEST release published, which updated this Mac; not promoted yet): a Devices row under Battery with the batteries of other devices (mouse, keyboard, headphones, game controller), his pick 1 in `Design/devices/`.** Roadmap and history: `DEV-LOG.md`. `README.md` is the public page for people who use Baro
+on every graph but the SSD's with a day of readings saved, and the RAM graph showing memory used. 0.11.0 (2026-12-08, RELEASED to everyone the same day after its test release updated this Mac): a temperature graph under the use graph in the CPU and GPU panels (his pick, option 1 in `Design/temperature/`; RAM has no sensor), the CPU temperature counting the Performance cores too, a Fans row above Battery (pictures `Design/fans/`, approved with that change), and network speeds in Kbit/s and Mbit/s with a choice in Settings to go back to KB/s and MB/s. The Neural Engine is dropped ("no need for the NPU"). 1.0.0 (2026-12-11; committed and pushed, README too; TEST release published, which updated this Mac; not promoted yet; later that day, committed but not pushed: Baro signed with its own certificate, and FPS from the window server with no permission (build 33); the test release is to be redone with that build): the game overlay (all three layouts, his pick; `Design/overlay/`) on top of 0.12.0's Devices row. 0.12.0 (2026-12-10; committed and pushed 2026-12-11, README too; TEST release published, which updated this Mac; not promoted yet): a Devices row under Battery with the batteries of other devices (mouse, keyboard, headphones, game controller), his pick 1 in `Design/devices/`.** Roadmap and history: `DEV-LOG.md`. `README.md` is the public page for people who use Baro
 (plain language, no phases; its pictures come from `Scripts/readme-pictures.swift`, into `docs/`).
 
 **Target Macs:** the current MacBook Pro (Apple M5 Pro, Mac17,8, 6 Super + 12
@@ -40,18 +40,25 @@ The same build must run on both without code changes.
    identity is the GitHub noreply address (set 2026-12-05): check `git config
    user.email` before every commit. Commit only when the owner asks.
 5. **Build without Xcode** (Command Line Tools only):
-   - `./build.sh` builds `build/Baro.app` (ad-hoc signed; `strip -S -x` leaves out the debug
-     map, which held the build folder's full path and so the account name: rule 4)
+   - `./build.sh` builds `build/Baro.app` (signed with Baro's own certificate, "Baro Code
+     Signing", when this Mac's Keychain has it, else ad hoc with a note; `strip -S -x` leaves out
+     the debug map, which held the build folder's full path and so the account name: rule 4)
+   - `Scripts/make-signing-cert.sh` made that certificate (2026-12-11, once per Mac; see the
+     release plan). Use Apple's `/usr/bin/openssl`: Homebrew's OpenSSL 3 comes first in PATH here,
+     and the Keychain rejects its .p12 files.
    - `./build.sh --install` also replaces `/Applications/Baro.app` and starts it.
      The owner launches it from /Applications, so install after every change he should see.
    - `./build.sh --selftest` prints what the Mac reports plus three readings; compare
      them with `vm_stat`, `sysctl`, `df` and `ioreg` after touching a reader.
    - `Scripts/test-update.sh` (after `./build.sh`) tests the updater offline: throwaway copies
-     under the bundle id `com.avaagentone.baro.updatetest` and throwaway keys, 19 checks
-     (a good update, five refused ones, version order, the window opening by itself once, and
-     a move to a new release key).
+     under the bundle id `com.avaagentone.baro.updatetest` and throwaway keys, 20 checks
+     (a good update, which also moves an ad-hoc copy to one signed with the certificate, five
+     refused ones, version order, the window opening by itself once, and a move to a new release
+     key). The installed copies are ad hoc, the updates signed as releases are.
      Run it after touching `Update/` and before every release. In Claude's shell run it with
      `TMPDIR=<scratchpad>`: elsewhere the sandbox adds warnings to the copies' output.
+   - System log: in Claude's shell `log` is zsh's own builtin and prints nothing useful; use
+     `/usr/bin/log show --last 10m --predicate 'subsystem == "com.avaagentone.baro"'`.
    - README pictures (after `./build.sh`): `build/Baro.app/Contents/MacOS/Baro --render <folder>`,
      then `swift Scripts/readme-pictures.swift <folder> docs`. They show sample apps and sample
      history, never this Mac's apps; the Settings picture shows this Mac's own settings. Look at
@@ -92,7 +99,8 @@ Baro/
   release.sh             test / promote / notes: publishes a version on Baro's GitHub page
   CHANGELOG.md           what's new per version; release.sh takes its "- " lines as the notes
   Scripts/               release-tool.swift (release key and its replacement, signatures,
-                         latest.json), test-update.sh, readme-pictures.swift (the README's pictures)
+                         latest.json), test-update.sh, readme-pictures.swift (the README's pictures),
+                         make-signing-cert.sh (Baro's signing certificate, once per Mac)
   docs/                  the README's pictures, light and dark (from --render: sample apps and history)
   .gitattributes         Design/ counts as documentation (keeps the mockups out of GitHub's language bar)
   Resources/Info.plist   bundle id com.avaagentone.baro (PenPilot's naming), LSUIElement,
@@ -116,7 +124,7 @@ Baro/
     Modules/    CPU/, Memory/, Storage/, GPU/, Network/, Fans/, Battery/, Devices/: one module and its panel view each
     Overlay/    the game overlay (1.0): OverlaySettings (+ AppleFPSCounter), HotKey (Carbon), OverlayReadings,
                 OverlayView (strip, list, graphs), OverlayController (the panel), OverlaySettingsView,
-                FrameCounter (FPS through ScreenCaptureKit)
+                WindowServerFrames (FPS from the window server)
     Update/     UpdateFeed (latest.json, version order), Updater (check, download, verify,
                 swap), UpdateWindow (the window, SwiftUI)
     UI/         Format, Palette (validated colours), IconRenderer (styles B and D, network speeds),
@@ -269,6 +277,30 @@ Baro's own checks (2026-12-05). Re-check each on the Mac Studio.
     (about 10 ms). Foundation's `Process.waitUntilExit` then waits about 66 ms more, idle: one
     refresh costs Baro about 2.6 ms of processor time.
 - Process names come from other programs: show them as plain text only.
+- Frame rate (2026-12-11):
+  - **iStat Menus 7.50** shows "Frames Per Second" under GPU. Its statistics framework
+    (BBRStatisticsKit) and its admin helper import `CGSGetPerformanceData`, a hidden function of
+    the window server: no screen capture, no permission. None of its programs link ScreenCaptureKit.
+  - **That function on macOS 27**, from a plain process without admin rights: no error, and four
+    4-byte floats (not 8-byte). The first is about 31 a second on the desktop, while Baro's counter
+    read 59 on display 2. The others (about 15 million, about 1,350, 0.5–3) are unexplained. It costs
+    4 µs of processor time a call (16 µs waiting), so one call every 2 s is 0.0002% of one core.
+  - **Baro's ScreenCaptureKit counter,** 60 s each with the overlay showing, the screen updating
+    about 60 times a second: Baro 1.97% of one core with FPS and 1.42% without, and macOS's capture
+    service `replayd` 0.90% and 0%. So FPS costs about 1.5% of one core. WindowServer varied more
+    between runs (9.5% and 11.3%) than that, so its share couldn't be told apart.
+  - **Game test** (18:13–18:17, a full-screen Metal game on display 2, the 60 Hz external):
+    - **The referee:** Apple's counter logged with `launchctl setenv MTL_HUD_ENABLED 1` and
+      `MTL_HUD_LOG_ENABLED 1`. Its "metal-HUD:" lines keep the per-frame part private in the log,
+      but each starts with its first frame's number, so frame numbers over time give the game's own
+      rate.
+    - **Result,** over the 2 s before each of Baro's 250 `--test-fps-log` lines: window server
+      typical gap 0.4 fps, within 2 fps 73% of the time; screen count 0.5 fps, 74%. The game ran
+      8–60 fps, median 60.
+    - **Larger gaps** came when the game ran slower than the screen (35 against 41.7): both of
+      Baro's figures count everything that moves on screen.
+    - **Untested:** the 120 Hz built-in display. OS X Daily says Quartz Debug's frame meter stops at
+      90, which might hold for this figure too.
 
 ## Decided in Phase 1 (2026-12-04)
 
@@ -342,6 +374,24 @@ Baro's own checks (2026-12-05). Re-check each on the Mac Studio.
   Settings › Privacy & Security › Open Anyway, once. A Developer ID would remove that, but the
   certificate carries the account holder's legal or company name, which clashes with rule 4
   unless it is a company account.
+- **Baro's own certificate (since 1.0.0, 2026-12-11, his OK):** builds and releases are signed with
+  "Baro Code Signing", made on this Mac by `Scripts/make-signing-cert.sh`.
+  - **Why:** macOS keeps a permission against the signature's requirement. That was Screen
+    Recording, for the overlay's first FPS. FPS needs none since the same day, but the certificate
+    stays: it keeps any future permission across updates. Ad hoc that was one exact build (`cdhash H"…"`), so every update
+    lost it. Now it is `identifier "com.avaagentone.baro" and certificate leaf =
+    H"ed5d4390…"`, which every later build meets (checked with `codesign --verify -R`).
+  - **The certificate:** not marked as trusted, so making it and signing need no password
+    (codesign signs with it anyway; checked). Its key is in the login keychain, usable only by
+    codesign. Fingerprint `ED5D43901C3DE25630E57A439A2D1B3927D5D976`, in release.sh's
+    `SIGNING_CERT`; release.sh refuses a build signed any other way.
+  - **Friends:** Gatekeeper rejects a downloaded copy just as it rejected the ad-hoc ones
+    (`spctl`: "rejected", origin=Baro Code Signing), so Open Anyway once, as before. The
+    updater's own check accepts it (Scripts/test-update.sh).
+  - **Another Mac (the Mac Studio):** export it from Keychain Access (login › My Certificates ›
+    File › Export Items, .p12) and import it there. Don't make a new one: releases must keep the
+    same fingerprint. If it were lost, a new one works, and FPS users allow Screen Recording once
+    more. The other self-made certificate on this Mac, "MacCleaner Dev", belongs to MacCleaner.
 - Apple Silicon only. Minimum macOS: 14 for now (`LSMinimumSystemVersion`); the friends' Macs
   are not confirmed yet (the release page and the README ask for macOS 14 or newer).
 - Unknown chips: never crash and never show a wrong number; hide what can't be read.
@@ -488,15 +538,23 @@ Baro's own checks (2026-12-05). Re-check each on the Mac Studio.
     first); colours: Baro's (each reading's own colour, amber from 0.7, red from 0.9; temperatures
     from 80° and 95°), all white, or all green.
   - **Frames per second:** the FPS reading (first in the list, off at first; added on request the
-    same day): `FrameCounter` counts the screen's new frames a second through ScreenCaptureKit (an
-    `SCStream` of the screen in front at 32 × 18 pixels, frames with status `.complete`), which is a
-    full-screen game's frame rate, up to the display's refresh rate. It runs only while the overlay
-    shows FPS, and needs Screen Recording (`CGPreflightScreenCaptureAccess`; asked when FPS is
-    ticked, or with Settings' "Allow…", which opens System Settings after macOS's one question).
-    Baro is ad-hoc signed, so macOS may ask again after an update. And a switch for Apple's Metal
+    same day): the window server's frames a second, `WindowServerFrames` (`CGSGetPerformanceData`
+    through dlsym, iStat Menus' way; "Hardware facts" › Frame rate). No permission, 4 µs a reading,
+    "–" if macOS doesn't say; `--selftest` prints it. In a game test it stayed within about half a
+    frame a second of Apple's own counter.
+    - **The first way, removed the same day on request:** counting the screen's new pictures through
+      ScreenCaptureKit (an `SCStream` of the screen in front at 32 × 18). It needed Screen Recording
+      and cost about 1.5% of one core. What it taught, in DEV-LOG:
+      - Ad-hoc builds lose such permissions at every update, hence Baro's own certificate (release
+        plan). With it, a permission given to build 32 still held for build 33.
+      - A stale entry ignored System Settings' switch until `tccutil reset ScreenCapture
+        com.avaagentone.baro`.
+      - The permission log (tccd) holds only the checks, never the changes.
+    And a switch for Apple's Metal
     Performance HUD (`launchctl setenv MTL_HUD_ENABLED 1`, unset when off): games opened afterwards
     show it, until logout.
-  - **Test switch** `--test-overlay` (launch arguments only): shown at launch, and screenshots may take it.
+  - **Test switch** `--test-overlay` (launch arguments only): shown at launch, and screenshots may take
+    it. (`--test-fps-log`, which logged both FPS figures for the game test, went with the old way.)
 - Updates (0.8.0, Phase 5; pictures `Design/updates/`):
   - **Checks:** a check 60 s after launch, then every 6 h (1 h after a failed one), unless the
     setting is off. A newer version adds `UpdateBannerView` under the menu's header, and the

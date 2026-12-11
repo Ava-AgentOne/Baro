@@ -1890,3 +1890,224 @@ personal.
   kind of switch as the overlay's layout choice.
 - Every picture was looked at: made-up readings and the made-up game; the Settings pictures show this
   Mac's own choices, as before.
+
+**Then:** committed and pushed (`7c0d386`), then `./release.sh test 1.0.0`.
+
+**Test release:**
+
+- `./release.sh test 1.0.0` published v1.0.0 as a pre-release, with the disk image, the zip and
+  `latest.json`. GitHub's newest is still 0.11.0 (0.12.0 stays a test release; 1.0.0 replaces it).
+  `latest.json` carries the zip's SHA-256 (`f8426021…`, checked against a fresh download) and the
+  three CHANGELOG lines.
+- This Mac's Baro (build 31, so a different build from the release's 32), pretending to be 0.0.1,
+  updated itself from it. About 6 s after the start the app in /Applications was replaced and Baro
+  reopened without the test switches, with the release's code hash (`092b0522…`).
+- `--check-update` afterwards: "No newer version (this copy is 1.0.0)".
+- The overlay starts hidden after the restart, as at every launch. If he gave Screen Recording to the
+  previous build, macOS may want it again for this one (a new code hash).
+
+## 2026-12-11 — FPS shows "–" after the update
+
+**Report:** "the FPS is not showing", after this Mac updated itself to the 1.0.0 test release.
+
+**Cause:** macOS's Screen Recording permission belongs to one exact build of Baro.
+- Baro is signed without a certificate (ad-hoc). Its signature names only that build's code hash
+  (`designated => cdhash H"…"`), and macOS keeps the permission against that hash.
+- macOS's permission log (tccd) answered Baro's checks with "allowed" from 10:26 to 10:46 (the build
+  installed with 1.0.0), and "unknown" from 10:48, right after the update swapped in the release's
+  build.
+- Baro's own note at 10:51: "FPS: Screen Recording isn't allowed for this copy of Baro".
+- So every update, and every build installed here, needs the permission again. System Settings may
+  still show Baro switched on, but that switch belongs to the earlier build.
+
+**Changed:** the frame counter now writes what happens to the system log (subsystem
+com.avaagentone.baro, category `overlay`): not allowed, counting on which display, or the error.
+Installed here.
+
+**Found on the way:** in Claude's shell `log` is zsh's own builtin, so `log show …` printed nothing
+(its error went to /dev/null). Use `/usr/bin/log` (now in CLAUDE.md, rule 5).
+
+**Open:** signing Baro with its own certificate, made on this Mac (no Apple account, no name in it),
+would let macOS recognise later versions as the same app and keep the permission. It needs a signing
+key in this Mac's Keychain, so it waits for his answer.
+
+## 2026-12-11 — Baro signed with its own certificate
+
+**Request:** "Yes, sign it": sign Baro so that Screen Recording (FPS) survives updates.
+
+**Done:**
+- **The certificate:** `Scripts/make-signing-cert.sh` made "Baro Code Signing" in this Mac's login
+  keychain. It is self-made and valid 20 years, with no Apple account and no name but Baro's.
+  - It isn't marked as trusted, so no password was needed. codesign signs with it anyway.
+  - Its key may be used only by codesign. Fingerprint `ED5D4390…D976`.
+  - MacCleaner's script (its "MacCleaner Dev") showed the way, including the trap with Homebrew's
+    OpenSSL. Unlike it, this one skips the trust step, which asked for the password.
+- **The scripts:**
+  - `build.sh` signs with the certificate when the Keychain has it, else ad hoc, and says so.
+  - `release.sh` refuses a build that isn't signed with this exact certificate (`SIGNING_CERT`).
+  - `Scripts/test-update.sh` signs its update copies like releases. Its installed copies stay ad
+    hoc, like every copy made before 1.0.0, and a new check confirms the update arrived signed with
+    the certificate: 20 checks now.
+- **Texts:** Settings › Game overlay and the README's FPS answer now say Screen Recording is
+  allowed once, and updates keep it.
+- **Installed here:** 11:08:58, signed with the certificate.
+
+**Checked:**
+- **The signature:** codesign's strict check passes.
+- **What macOS keeps:** `identifier "com.avaagentone.baro" and certificate leaf = H"ed5d…"` instead
+  of one build's code hash.
+- **A later build:** a second copy with other contents (another code hash) meets the first one's
+  requirement (`codesign --verify -R`), so macOS sees the same app.
+- **The updater's own test** (`SecStaticCodeCheckValidity`, the same flags) accepts it.
+- **`Scripts/test-update.sh`:** 20 passed. The first run reported a false failure: under
+  `pipefail`, `grep -q` ended the pipe early, and codesign's broken pipe failed the check. Fixed
+  there and in build.sh and release.sh by reading the whole output first.
+- **Gatekeeper on a downloaded copy** (quarantine mark): "rejected", just like an ad-hoc copy, now
+  with origin=Baro Code Signing. Friends still choose Open Anyway once. The dialog itself wasn't
+  tried.
+- **release.sh's check,** run by hand: it would release the signed build and refuses an ad-hoc one.
+
+**Open:**
+- He allows Screen Recording once more for this copy. Then the log should say "FPS: counting the
+  frames of display …", and a later build should keep it.
+- Not committed. The 1.0.0 test release on GitHub is still the ad-hoc build. Replacing it before
+  the promotion would mean friends only ever get signed copies, so nobody allows anything twice.
+
+**15:28, first try:** after his "Done", macOS still answered "unknown" for the signed copy, even
+after a restart ("FPS: Screen Recording isn't allowed for this copy of Baro"). The permission log
+holds only the checks, never the changes (this morning's grant isn't in it either), so it can't show
+what the switch did. Most likely Baro's old entry, tied to the ad-hoc build's code hash, is still
+there. Next: remove that entry (`tccutil reset ScreenCapture com.avaagentone.baro`, on his OK), so
+that Allow… makes a fresh one for the signed copy.
+
+**15:3x, on his "Yes, remove it":** `tccutil reset ScreenCapture com.avaagentone.baro` ("Successfully
+reset", once for each of macOS's two permission stores). Baro has no Screen Recording entry now. Next:
+he presses Allow… in Settings › Game overlay and switches Baro on, so that macOS stores the signed
+copy's requirement.
+
+**17:48, second try:** after his "Done", macOS still answered "unknown", even after a restart.
+- Since the reset, no request from Baro had reached macOS. Had Baro asked, macOS would have made an
+  entry and answered "denied" or "allowed".
+- So the Allow… button wasn't reached. It sits at the very bottom of Settings › Game overlay, below
+  the twelve readings.
+- **Changed:**
+  - Showing the overlay with FPS now asks macOS once a launch, when Screen Recording isn't allowed
+    (`CGRequestScreenCaptureAccess`; macOS shows its question only while Baro has never been answered).
+  - Every ask is noted in the log ("FPS: the overlay asked macOS…", "FPS: Settings asked macOS…",
+    "opened System Settings").
+- Installed, signed.
+
+**17:53–17:56, third try: it works.**
+- **His side:**
+  - 17:53:43: he showed the overlay. Baro asked macOS, and macOS put Baro in the list, switched off
+    ("denied").
+  - He switched it on and chose Quit & Reopen (17:54:01). macOS answered "allowed" from 17:54:19.
+- **Counting:** restarted with the overlay showing, Baro noted "FPS: counting the frames of
+  display 2". The counter had never run on this Mac before (no permission).
+- **Carry-over, proven:** build 33 (CFBundleVersion 33, other code: code hash `c7aa0a8a…` instead of
+  the allowed `38650d72…`), installed and started at 17:55:45.
+  - It counted at once, with no question and no "not allowed".
+  - It noted "FPS: first count, 59 new frames a second": the display's refresh rate, as something on
+    the desktop was moving.
+  - That note is new in build 33, to show frames arrive.
+- Baro was then restarted normally (17:56:15).
+
+**Open:**
+- Not committed or pushed.
+- The 1.0.0 test release on GitHub is still the ad-hoc build 32. To replace it with build 33:
+  delete that pre-release and its tag (release.sh refuses an existing tag), then
+  `./release.sh test 1.0.0` again. Needs his OK.
+
+## 2026-12-11 — Question: why Screen Recording for FPS, how iStat does it, what it costs
+
+**His question:** "why screen recording the FPS? how does istat doing it? does this take CPU usage?"
+
+**Found:**
+- **iStat Menus 7.50:** it shows "Frames Per Second" under GPU. It doesn't capture the screen: its
+  statistics framework and its admin helper call `CGSGetPerformanceData`, a hidden window-server
+  function, so it needs no permission.
+- **On macOS 27:** that function answers a plain process, without admin rights or a permission.
+  - It returned about 31 a second on the desktop, while Baro's counter read 59.
+  - They count differently: the window server's drawn frames versus one screen's changed pictures.
+  - It costs 4 µs a call.
+- **Baro's counter:** about 1.5% of one core while the overlay shows FPS (Baro +0.55%, macOS's
+  capture service replayd +0.9%, 60 s each), nothing when hidden.
+- Details in CLAUDE.md, "Hardware facts" › Frame rate.
+
+**Open:**
+- Switching Baro's FPS to the window server's figure would drop the permission and nearly all of
+  the cost, but it is a hidden function that a macOS update could change.
+- Which figure matches a game's real frame rate needs a test with a game, against Apple's Metal HUD.
+
+## 2026-12-11 — FPS from the window server ("iStat's way")
+
+**Request:** "Yes, try it": switch Baro's FPS to iStat's way, then test both against a game.
+
+**Done:**
+- **`WindowServerFrames` (new):** the window server's frames a second, through
+  `CGSGetPerformanceData` (found with dlsym). It returns four 4-byte floats, the first the rate,
+  and nil shows as "–". The overlay's FPS uses it: no permission, 4 µs a reading.
+- **The old screen count** (`FrameCounter`, through ScreenCaptureKit) now runs only under the new test
+  switch `--test-fps-log`. That switch notes both figures in the log at each refresh ("FPS test:
+  window server 31.6, screen count 31.5").
+- **Settings › Game overlay:** the Screen Recording row (Allow…) is gone. The FPS section says the
+  figure comes from the window server, with no permission needed.
+- **Installed:** build 33, signed.
+
+**Checked:** with the overlay showing (18:10:52–18:11:02), the two figures agreed within about one
+frame a second. The window server said 31.5–33.5, the screen count 31.5–32.5; its first figure, 44.5,
+came from the counting's start.
+
+**Game test, set up at 18:11:**
+- Baro runs with `--test-fps-log`.
+- Apple's counter and its log are on (`launchctl setenv MTL_HUD_ENABLED 1` and `MTL_HUD_LOG_ENABLED 1`).
+  Both were unset before, and are to be unset after.
+- Games opened from now on show Apple's counter, and write one "metal-HUD:" line a second listing
+  every frame's present interval.
+
+**Not yet:** the README still says FPS needs Screen Recording. It changes after the game test decides.
+
+**18:13–18:17, the game test:**
+- **The setup:** he played a full-screen Metal game for about four minutes on display 2 (the 60 Hz
+  external), with Baro's overlay and Apple's counter showing.
+- **The referee:** Apple's counter logged one "metal-HUD:" line a second. macOS keeps the per-frame
+  part of it private in the log, but each line starts with its first frame's number, so frame
+  numbers over time give the game's own rate.
+- **The result,** over the 2 s before each of Baro's 250 lines:
+  - The window server's figure: typical gap 0.4 fps (average 4.3), within 2 fps 73% of the time.
+  - The screen count: typical gap 0.5 fps (average 4.3), within 2 fps 74%.
+  - The game itself ran 8–60 fps, median 60, and both figures followed it: 60/60/60, 8.0 against
+    8.3, 30.0 against 30.7.
+- **The larger gaps** came when the game ran slower than the screen (35 against 41.7): both of
+  Baro's figures count everything that moves on screen.
+- **Not tested:** a game on the 120 Hz built-in display.
+- **Afterwards:** Apple's counter and its log were unset again (both had been unset before), and
+  Baro was restarted normally.
+
+**Decided by the test:** FPS stays with the window server. The screen count stays only behind
+`--test-fps-log`.
+
+**Texts:**
+- The README's FPS paragraph now says no permission is needed. Its question "Why does FPS need Screen
+  Recording?" became "Where does the FPS come from?".
+- CHANGELOG's FPS line (the release notes) and Settings' FPS caption say the same.
+- Installed at 18:19.
+
+**Open:** not committed. The 1.0.0 test release on GitHub is still the ad-hoc build 32, with the
+screen count.
+
+## 2026-12-11 — The old FPS way removed
+
+**Request:** "remove the old way of doing FPS and commit after that".
+
+**Removed:**
+- `FrameCounter.swift`: the ScreenCaptureKit screen count, its Screen Recording asks, and its notes.
+- The test switch `--test-fps-log`, and the overlay's code that ran the count.
+- Baro no longer uses ScreenCaptureKit (`otool -L`: no link).
+
+**Added:** `--selftest` prints the FPS ("FPS 59.6 frames a second (window server)").
+
+**Checked:** the build is clean and installed (18:24, build 33, signed). The self-test read 59.6.
+
+**Kept:** Baro's own certificate. FPS no longer needs a permission, but a stable signature keeps any
+future one across updates.

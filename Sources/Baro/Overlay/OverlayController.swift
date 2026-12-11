@@ -25,7 +25,6 @@ final class OverlayController {
     private let readings: OverlayReadings
     private weak var sampler: Sampler?
     private let hotKey = HotKey()
-    private let frames = FrameCounter()
     private var registered: (code: UInt32, modifiers: UInt32)?
     private var history: [String: [Double]] = [:]
     private var lastGraphStep: Date?
@@ -48,7 +47,7 @@ final class OverlayController {
         panel.isReleasedWhenClosed = false
         panel.animationBehavior = .none
         panel.contentView = view
-        readings.framesPerSecond = { [weak self] in self?.frames.framesPerSecond() }
+        readings.framesPerSecond = { WindowServerFrames.framesPerSecond() }
         hotKey.onPress = { [weak self] in self?.toggle() }
         OverlaySettings.shown = false
         registerHotKey()
@@ -87,7 +86,6 @@ final class OverlayController {
     private func hide() {
         isShown = false
         panel.orderOut(nil)
-        frames.stop()
         sampler?.setOverlay([], interval: 1)
         onShownChange?(false)
     }
@@ -107,8 +105,6 @@ final class OverlayController {
     func refresh(force: Bool = false) {
         guard isShown else { return }
         let shown = OverlaySettings.shownReadings
-        // FPS: the screen in front counted only while FPS shows (a game may move to another screen).
-        if shown.contains(.fps) { frames.run(on: NSScreen.main) } else { frames.stop() }
         let lines = readings.lines(shown)
         let now = Date()
         if force || lastGraphStep.map({ now.timeIntervalSince($0) >= OverlaySettings.refresh * 0.9 }) ?? true {

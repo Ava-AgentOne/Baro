@@ -9,7 +9,8 @@
 #
 # Before "test": Resources/Info.plist has the version and BaroUpdatePublicKey, CHANGELOG.md has
 # a "## 0.8.0" section whose "- " lines are what's new, everything is committed and pushed, and
-# the release key is in this Mac's Keychain (swift Scripts/release-tool.swift create-key, once).
+# the release key is in this Mac's Keychain (swift Scripts/release-tool.swift create-key, once),
+# and so is Baro's signing certificate (Scripts/make-signing-cert.sh, once; see SIGNING_CERT).
 #
 # A new release key (swift Scripts/release-tool.swift rotate-key, its public half put into
 # Info.plist): "test" sees that the newest release trusts the previous key and signs this one
@@ -28,6 +29,10 @@ TAG="v$VERSION"
 OUT="release/$VERSION"
 ZIP="Baro-$VERSION.zip"
 DMG="Baro-$VERSION.dmg"
+# Every release is signed with Baro's certificate (since 1.0.0, 2026-12-11), so macOS treats each
+# version as the same app and keeps its permissions (Screen Recording, for the overlay's FPS). A
+# release signed with another certificate, or ad hoc, would make every copy ask again.
+SIGNING_CERT="ed5d43901c3de25630e57a439a2d1b3927d5d976"
 
 fail() {
   echo "release.sh: $*" >&2
@@ -99,6 +104,9 @@ case "$COMMAND" in
     [[ "$built" == "$VERSION" ]] || fail "the build says $built"
     [[ "$(/usr/libexec/PlistBuddy -c "Print :BaroUpdatePublicKey" build/Baro.app/Contents/Info.plist)" == "$key" ]] \
       || fail "the build doesn't carry the release key"
+    requirement=$(codesign -d -r- build/Baro.app 2>&1)
+    [[ "$requirement" == *"certificate leaf = H\"$SIGNING_CERT\""* ]] \
+      || fail "the build isn't signed with Baro's certificate ($SIGNING_CERT): bring it from the Mac that made it (Scripts/make-signing-cert.sh says how)"
 
     rm -rf "$OUT"
     mkdir -p "$OUT"

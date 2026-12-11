@@ -7,7 +7,7 @@ for the people who use Baro.
 ## 1.0.0
 
 - A game overlay: a small see-through panel of live readings over your games, full screen too, shown and hidden with ⌃⌥⌘O or from Baro's menu. Choose its layout (a strip, a list or small graphs), the readings and their order, where it sits, its size, background, colours and refresh in Settings › Game overlay. Clicks go straight through it, and it stays out of screenshots unless you say otherwise.
-- FPS in the overlay: Baro counts the new frames your screen shows each second, which is a full-screen game's frame rate (it asks for the Screen Recording permission). Or switch on Apple's own frame-rate counter in games. Both in Settings › Game overlay.
+- FPS in the overlay: how many frames macOS draws on screen each second, which is a full-screen game's frame rate, with no permission needed. Or switch on Apple's own frame-rate counter in games. Both in Settings › Game overlay.
 - A Devices row under Battery: the charge of your mouse, keyboard, headphones and game controller, showing the lowest one, red from 20% down. Its panel lists each device with its charge and what it is doing. The row hides when no such device is connected.
 
 ## 0.11.0
