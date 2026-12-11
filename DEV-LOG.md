@@ -2111,3 +2111,53 @@ screen count.
 
 **Kept:** Baro's own certificate. FPS no longer needs a permission, but a stable signature keeps any
 future one across updates.
+
+## 2026-12-11 — 1.0.0 test release redone with build 33
+
+**Request:** "Yes, push and redo".
+
+**Done:**
+- **Update test:** `Scripts/test-update.sh` on build 33 passed all 20 checks.
+- **Pushed:** `b3d5c12` (GitHub main = local).
+- **Old test release deleted:** the first v1.0.0 (ad hoc, build 32, with the screen-capture FPS)
+  went, with its tag, on GitHub (`gh release delete --cleanup-tag`) and here (`git tag -d`). Before
+  that, it was checked to be a test release: copies were offered 0.11.0, so nobody had it but this
+  Mac.
+- **New test release:** `./release.sh test 1.0.0` published v1.0.0 again as a pre-release, its tag at
+  `b3d5c12`, passing the new check for Baro's certificate. GitHub's newest is still 0.11.0.
+
+**Checked, on a fresh download:**
+- The zip's SHA-256 (`70cee120…`) is the one `latest.json` names, with the three CHANGELOG lines.
+- Inside: 1.0.0, build 33, signed by Baro Code Signing, codesign's strict check passes, no
+  ScreenCaptureKit.
+- Its code hash (`d7db2798…`) equals the one built here from the same commit.
+
+**This Mac updated itself from it:**
+- The installed Baro, pretending to be 0.0.1, took it in about 6 s.
+- It reopened at 18:28:06 without the test switches, and the app in /Applications was replaced.
+- The updater noted "the update to 1.0.0: swapped in the new copy".
+- `--check-update`: "No newer version (this copy is 1.0.0)".
+
+**Open:**
+- Promoting it (`./release.sh promote 1.0.0`), on his word.
+- These notes aren't committed.
+
+## 2026-12-11 — 1.0.0 released to everyone
+
+**Request:** "Yes, release it".
+
+**Done:** `./release.sh promote 1.0.0`. GitHub's newest release is v1.0.0 (not a test release), build
+33, signed with Baro's certificate. 0.12.0 was never promoted: 1.0.0, which includes its Devices
+row, replaced it.
+
+**Checked:**
+- The feed every copy reads (`releases/latest/download/latest.json`) is byte for byte the one signed
+  here.
+- The README's download button (`releases/latest`) lands on the v1.0.0 page, and the disk image there
+  (803,101 bytes) is byte for byte the one built here.
+- A copy pretending to be 0.11.0 is offered it: "Newer version 1.0.0 (this copy is 0.11.0)".
+- Friends' 0.11.0 copies are ad hoc, and this is the first update signed with the certificate.
+  `Scripts/test-update.sh` checks exactly that move, and it passed (20 checks).
+- Copies look 60 s after launch and every 6 hours.
+
+**Open:** these notes aren't committed.
