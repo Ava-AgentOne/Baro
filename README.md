@@ -229,7 +229,8 @@ game's own. Reading it costs next to nothing, and it needs no permission.
 
 The ones macOS itself reports, as in its Bluetooth menu: wireless mice, keyboards and trackpads,
 AirPods and other headphones, and game controllers. The Devices row appears only while one of them
-is connected.
+is connected. AirPods show as one row while both earbuds are together; with one out of the case,
+you see the left earbud, the right earbud and the case, each with its own charge.
 
 #### Why do the fans show Off?
 

@@ -4,6 +4,11 @@ One section per version, newest first. `release.sh` takes the "- " lines under a
 heading as the notes that the update window and the release page show, so they are written
 for the people who use Baro.
 
+## 1.0.1
+
+- AirPods with one earbud out of the case now show as the left earbud, the right earbud and the case, each with its own label and symbol, instead of three rows with the same name.
+- The Devices panel widens to fit long device names instead of cutting them off.
+
 ## 1.0.0
 
 - A game overlay: a small see-through panel of live readings over your games, full screen too, shown and hidden with ⌃⌥⌘O or from Baro's menu. Choose its layout (a strip, a list or small graphs), the readings and their order, where it sits, its size, background, colours and refresh in Settings › Game overlay. Clicks go straight through it, and it stays out of screenshots unless you say otherwise.

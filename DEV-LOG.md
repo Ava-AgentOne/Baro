@@ -2198,3 +2198,17 @@ On 2026-12-10, with both earbuds together, it gave one entry for both.
 **Open:**
 - Not committed.
 - The wider panel is still to be seen in the real menu.
+
+## 2026-12-16 — 1.0.1 prepared
+
+**Request:** "Release 1.0.1".
+
+**Done:**
+- Version 1.0.1, build 34.
+- CHANGELOG `## 1.0.1`, two lines: AirPods' parts labelled, and the wider Devices panel.
+- The README's devices answer now says how AirPods show: one row while both earbuds are together;
+  with one out of the case, the left earbud, the right earbud and the case.
+- `./build.sh` and `Scripts/test-update.sh`: 20 passed.
+
+**Next:** commit and push, the test release, this Mac updating from it, then the promotion on his
+word.
