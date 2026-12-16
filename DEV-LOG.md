@@ -2212,3 +2212,29 @@ On 2026-12-10, with both earbuds together, it gave one entry for both.
 
 **Next:** commit and push, the test release, this Mac updating from it, then the promotion on his
 word.
+
+**Then:**
+- **Committed and pushed:** `f9b27b5` (the Devices change) and `5402dd6` (1.0.1).
+- **Test release:** `./release.sh test 1.0.1` published v1.0.1 as a pre-release, its tag at
+  `5402dd6`. GitHub's newest is still 1.0.0.
+- **On a fresh download:** the zip's SHA-256 (`fefa7148…`) is the one `latest.json` names, with the two
+  CHANGELOG lines. Inside: 1.0.1, build 34, signed by Baro Code Signing, codesign's strict check
+  passes.
+- **This Mac updated itself from it** (pretending to be 0.0.1): it reopened at 08:28:27 as 1.0.1, with
+  the release's code hash (`011b4367…`), and the updater noted "the update to 1.0.1: swapped in the
+  new copy".
+- **Open:** the promotion, on his word. These notes aren't committed.
+
+## 2026-12-16 — 1.0.1 released to everyone
+
+**Request:** "Yes, release it".
+
+**Done:** `./release.sh promote 1.0.1`. GitHub's newest release is v1.0.1, not a test release.
+
+**Checked:**
+- The feed every copy reads is byte for byte the `latest.json` signed here.
+- The README's download button lands on the v1.0.1 page, and its disk image (808,639 bytes) is byte
+  for byte the one built here.
+- A copy pretending to be 1.0.0 is offered it: "Newer version 1.0.1 (this copy is 1.0.0)".
+
+**Open:** these notes aren't committed.
