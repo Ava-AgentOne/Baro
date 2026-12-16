@@ -2,13 +2,16 @@ import AppKit
 
 /// The Devices side panel (2026-12-10, pictures: Design/devices): each device with its charge and
 /// what it is doing. The charge graph under the list was taken out on request (2026-12-11). Its
-/// height follows the number of devices, set each time the menu opens.
+/// height follows the number of devices, and its width (since 2026-12-16, on request: an earbuds
+/// case's long name was cut off) the longest name and state, from the usual 240 points up to 360;
+/// both are set each time the menu opens.
 final class DevicesPanelView: CardPanelView {
     private weak var module: DevicesModule?
 
     init(module: DevicesModule) {
         self.module = module
         super.init(height: Self.height(devices: module.devices.count))
+        fitToContent()
     }
 
     required init?(coder: NSCoder) {
@@ -18,10 +21,25 @@ final class DevicesPanelView: CardPanelView {
     private static func listHeight(_ count: Int) -> CGFloat { 16 + 50 * CGFloat(max(1, count)) }
     private static func height(devices count: Int) -> CGFloat { 36 + listHeight(count) + 10 }
 
+    private static let widest: CGFloat = 360
+
     override func fitToContent() {
         guard let module else { return }
-        let height = Self.height(devices: module.devices.count)
-        if abs(frame.height - height) > 0.5 { setFrameSize(NSSize(width: frame.width, height: height)) }
+        let size = NSSize(width: width(for: module.devices), height: Self.height(devices: module.devices.count))
+        if abs(frame.width - size.width) > 0.5 || abs(frame.height - size.height) > 0.5 { setFrameSize(size) }
+    }
+
+    /// What the longest line needs: a name beside its charge (measured as "100%", so the width holds
+    /// as charges change), or a state; past `widest`, a name ends in "…" as before.
+    private func width(for devices: [DeviceBattery]) -> CGFloat {
+        func measure(_ text: String, _ font: NSFont) -> CGFloat { (text as NSString).size(withAttributes: [.font: font]).width }
+        let percent = measure("100%", PanelDrawing.numberFont)
+        let longest = devices.map { device in
+            max(measure(device.name, PanelDrawing.labelFont) + 6 + percent,
+                measure(DevicesModule.state(device), PanelDrawing.captionFont))
+        }.max() ?? 0
+        let needed = ceil(2 * (margin + pad) + 26 + longest + 2)
+        return min(Self.widest, max(Self.panelWidth, needed))
     }
 
     override func drawContent() {
@@ -43,7 +61,7 @@ final class DevicesPanelView: CardPanelView {
             let colour = DevicesModule.colour(device)
             let configuration = NSImage.SymbolConfiguration(pointSize: 14, weight: .regular)
                 .applying(NSImage.SymbolConfiguration(paletteColors: [colour]))
-            if let symbol = NSImage(systemSymbolName: device.symbol, accessibilityDescription: device.kind.rawValue)?
+            if let symbol = NSImage(systemSymbolName: device.symbol, accessibilityDescription: device.label)?
                 .withSymbolConfiguration(configuration) {
                 symbol.draw(in: NSRect(x: left + (18 - symbol.size.width) / 2, y: top + (18 - symbol.size.height) / 2,
                                        width: symbol.size.width, height: symbol.size.height))

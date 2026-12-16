@@ -223,8 +223,10 @@ Baro's own checks (2026-12-05). Re-check each on the Mac Studio.
   (keyboard, mouse and pointer on both) can't tell them apart either, so a kind needs the name as well.
   No `BatteryPercent` in the IORegistry for them (Apple's own Magic devices put theirs there). AirPods
   came in the same list: one "Combined" entry (category Headset, with Left and Right in `Combined Parts`)
-  and the case on its own (category "Audio Battery Case"), with `Is Charging`; device names are the
-  owner's own ("<name>'s AirPods Pro"), so they stay in the app and out of pictures and notes. One read
+  and the case on its own (category "Audio Battery Case"), with `Is Charging`. With one earbud out of the case
+  (2026-12-16) it lists each earbud on its own (`Part Identifier` "Left" / "Right", a `Part Name` ending in 🅛 /
+  🅡, both under the pair's `Name`) plus the case (`Part Identifier` "Case", `Low Warn Level` 25), all with
+  one `Group Identifier`. Device names are the owner's own ("<name>'s AirPods Pro"), so they stay in the app and out of pictures and notes. One read
   of the list: 0.16 ms, 0.06 ms of processor time. Game controllers: `GCController` gives
   `battery.batteryLevel` and `batteryState`; none was connected to try.
 - Fans (2026-12-08): `FNum` = 2; `F0Ac`/`F1Ac` the speeds, `F0Mn`/`F1Mn` 1,350 (lowest while
@@ -491,7 +493,11 @@ Baro's own checks (2026-12-05). Re-check each on the Mac Studio.
 - Devices side panel (0.12.0; pictures `Design/devices/`): each device with its symbol (by kind: the name
   first, then macOS's category, which called a keyboard "Mouse"), name, charge bar and state
   ("Bluetooth · Mouse", "Low: charge it soon · Keyboard", "Charging · Headphones"). Its height follows
-  the number of devices (`fitToContent`). No graph: the approved picture had a Charge graph, built and
+  the number of devices, and since 2026-12-16 (on request: text was cut off) its width the longest name
+  beside "100%" or state, 240 to 360 pt (`fitToContent`). A pair of earbuds apart shows as its left
+  earbud, right earbud and case, in that order ("Charging · Left earbud", single-earbud symbols
+  `airpodpro.left` / `.right`; `DevicePart` from macOS's `Part Identifier`), and the menu row says
+  "lowest: right earbud". No graph: the approved picture had a Charge graph, built and
   then taken out on request (2026-12-11); `HistoryStore` drops the "device …" graphs that build saved.
 - Every panel's graph answers the pointer (2026-12-07, on request): a thin line marks the reading
   under it and a solid label shows its value and time ("User 19% · System 6%", "9:39:30 AM"),

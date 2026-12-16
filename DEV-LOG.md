@@ -2161,3 +2161,40 @@ row, replaced it.
 - Copies look 60 s after launch and every 6 hours.
 
 **Open:** these notes aren't committed.
+
+## 2026-12-16 — AirPods: left, right and case; a wider Devices panel
+
+**Request:** his picture of the Devices panel showed three rows under one name: "it showing 3 device
+with the same name, i think this for the case and each ear pod?" Then: "label them left, right and
+case, and also make the panel wider, some of the texts are cuts".
+
+**Found:** with one earbud out of the case, macOS's accessory list gives each part on its own, all
+under the pair's one name and one `Group Identifier`:
+- `Part Identifier` "Left": 80%, charging, in the case.
+- `Part Identifier` "Right": 63%, out of the case.
+- `Part Identifier` "Case": 27%, charging, warning at 25%.
+
+On 2026-12-10, with both earbuds together, it gave one entry for both.
+
+**Done:**
+- **Each part is labelled.** The state line names the earbud ("Charging · Left earbud", "Bluetooth ·
+  Right earbud"); the case stays "Case". The menu row says "lowest: right earbud".
+- **Symbols:** one earbud each (`airpodpro.left` / `.right`, else `airpod.left` / `.right`).
+- **Order:** a pair is listed left, right, then case, as Apple's Batteries widget does.
+- **Width:** the Devices panel fits its longest name (beside "100%") or state: 240 points at least,
+  360 at most; a longer name still ends in "…". It is set each time the menu opens.
+- **Checks:** `--selftest` prints the part ("Left earbud 80% charging"), and `--render` draws a second
+  sample, `devices-panel-pair`: a pair apart under a long made-up name.
+
+**Checked:**
+- Self-test with his AirPods: "Left earbud 80% charging (Bluetooth); Right earbud 62% (Bluetooth);
+  Case 41% charging (Bluetooth)".
+- The pair sample, light and dark: 270 points wide, the long case name whole beside "27%", labels and
+  symbols as above.
+- The README's sample panel (mouse, keyboard, controller) stays 240 points, so its pictures don't
+  change.
+- Installed at 08:24.
+
+**Open:**
+- Not committed.
+- The wider panel is still to be seen in the real menu.

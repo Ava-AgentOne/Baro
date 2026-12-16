@@ -36,12 +36,12 @@ final class DevicesModule: TelemetryModule {
         device.charging ? Palette.charging : device.isLow ? Palette.red : Palette.accent
     }
 
-    /// "Charging · Mouse", "Low: charge it soon · Keyboard", "Bluetooth · Mouse".
+    /// "Charging · Mouse", "Low: charge it soon · Keyboard", "Bluetooth · Right earbud".
     static func state(_ device: DeviceBattery) -> String {
         let first = device.charging ? "Charging"
             : device.isLow ? "Low: charge it soon"
             : device.connection.isEmpty ? "Connected" : device.connection
-        return "\(first) · \(device.kind.rawValue)"
+        return "\(first) · \(device.label)"
     }
 
     var row: RowSummary {
@@ -52,7 +52,7 @@ final class DevicesModule: TelemetryModule {
         } else if devices.allSatisfy(\.charging) {
             detail = "\(devices.count) devices · charging"
         } else {
-            detail = "\(devices.count) devices · lowest: \(lowest.kind.word)"
+            detail = "\(devices.count) devices · lowest: \(lowest.word)"
         }
         var summary = RowSummary(value: Format.percent(lowest.level), detail: detail, fraction: lowest.level)
         summary.barColor = Self.colour(lowest)

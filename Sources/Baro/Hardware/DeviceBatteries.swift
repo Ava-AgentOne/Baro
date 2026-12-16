@@ -2,6 +2,13 @@ import AppKit
 import GameController
 import IOKit.ps
 
+/// One earbud of a pair, as macOS names it ("Part Identifier"). Both earbuds together come as one
+/// entry with no part; apart (one in the case, one out), each comes on its own, under the same name
+/// (2026-12-16).
+enum DevicePart: String {
+    case left = "Left", right = "Right"
+}
+
 /// What a battery belongs to, for its icon and its word.
 enum DeviceKind: String {
     case mouse = "Mouse", keyboard = "Keyboard", trackpad = "Trackpad", controller = "Controller"
@@ -36,8 +43,8 @@ enum DeviceKind: String {
         }
     }
 
-    /// Its symbol, the first of the fitting ones this Mac has.
-    func symbol(for name: String) -> String {
+    /// Its symbol, the first of the fitting ones this Mac has: one earbud for a part of a pair.
+    func symbol(for name: String, part: DevicePart? = nil) -> String {
         let lower = name.lowercased()
         let choices: [String]
         switch self {
@@ -45,6 +52,10 @@ enum DeviceKind: String {
         case .keyboard: choices = ["keyboard"]
         case .trackpad: choices = ["rectangle.and.hand.point.up.left"]
         case .controller: choices = ["gamecontroller"]
+        case .headphones where part != nil:
+            let side = part == .left ? "left" : "right"
+            choices = lower.contains("airpods pro") ? ["airpodpro.\(side)", "airpod.\(side)", "headphones"]
+                : ["airpod.\(side)", "headphones"]
         case .headphones:
             choices = lower.contains("airpods pro") ? ["airpodspro", "airpods", "headphones"]
                 : lower.contains("airpods max") ? ["airpodsmax", "headphones"]
@@ -68,8 +79,18 @@ struct DeviceBattery {
     let charging: Bool
     let warnLevel: Double     // macOS warns from here (its "Low Warn Level": 20%)
     let connection: String    // "Bluetooth", "USB" or ""
+    var part: DevicePart? = nil
 
     var isLow: Bool { !charging && level <= warnLevel }
+
+    /// The word after its state: "Left earbud" for one earbud of a pair, else its kind ("Mouse").
+    var label: String {
+        guard let part else { return kind.rawValue }
+        return "\(part.rawValue) \(kind == .headphones ? "earbud" : kind.word)"
+    }
+
+    /// The word in "lowest: right earbud".
+    var word: String { part == nil ? kind.word : label.lowercased() }
 }
 
 /// The batteries of other devices (2026-12-10): mice, keyboards, trackpads, headphones and game
@@ -79,8 +100,9 @@ struct DeviceBattery {
 ///   level it warns at, charging, connection. The public call lists only the Mac's own battery; this
 ///   one, `IOPSCopyPowerSourcesByType`, isn't in Apple's published headers, so it is looked up while
 ///   running, and a macOS without it simply shows no devices. One read: 0.06 ms of processor time.
-///   Here it listed a Bluetooth LE mouse and keyboard, and AirPods (the earbuds together, the case on
-///   its own).
+///   Here it listed a Bluetooth LE mouse and keyboard, and AirPods: the earbuds together, the case on
+///   its own; with one earbud out of the case, the left and the right each on its own (2026-12-16),
+///   all under one name, told apart by their "Part Identifier" and listed left, right, then case.
 /// - Game controllers through Apple's game controller support (`GCController`), unless the list
 ///   above has them already. Not tried yet: no controller was connected.
 enum DeviceBatteries {
@@ -101,24 +123,36 @@ enum DeviceBatteries {
         // 4: every kind of source (on this Mac 3 gave only the Mac's own battery).
         guard let copyByType, let info = copyByType(4)?.takeRetainedValue() else { return [] }
         let list = IOPSCopyPowerSourcesList(info).takeRetainedValue() as [CFTypeRef]
-        return list.compactMap { source -> DeviceBattery? in
+        var groups: [String] = []   // each device's parts share a group, in the order macOS lists them
+        let found = list.compactMap { source -> (battery: DeviceBattery, group: Int, rank: Int)? in
             guard let item = IOPSGetPowerSourceDescription(info, source)?.takeUnretainedValue() as? [String: Any],
                   item["Type"] as? String == "Accessory Source",
                   item["Is Present"] as? Bool ?? true,
                   let name = item["Name"] as? String, !name.isEmpty,
                   let capacity = item["Current Capacity"] as? Int else { return nil }
             let maximum = max(1, item["Max Capacity"] as? Int ?? 100)
-            let kind = DeviceKind.of(name: name, category: item["Accessory Category"] as? String)
+            let partID = item["Part Identifier"] as? String
+            let part = partID.flatMap(DevicePart.init(rawValue:))
+            let kind = partID == "Case" ? .earbudsCase : DeviceKind.of(name: name, category: item["Accessory Category"] as? String)
             let transport = (item["Transport Type"] as? String ?? "").lowercased()
             let id = item["Accessory Identifier"] as? String
                 ?? (item["Group Identifier"] as? String).map { "\($0) \(item["Part Identifier"] as? String ?? "")" }
                 ?? name
-            return DeviceBattery(id: id, name: name, kind: kind, symbol: kind.symbol(for: name),
-                                 level: min(1, max(0, Double(capacity) / Double(maximum))),
-                                 charging: item["Is Charging"] as? Bool ?? (item["Power Source State"] as? String == "AC Power"),
-                                 warnLevel: Double(item["Low Warn Level"] as? Int ?? 20) / 100,
-                                 connection: transport.contains("bluetooth") ? "Bluetooth" : transport.contains("usb") ? "USB" : "")
+            let battery = DeviceBattery(id: id, name: name, kind: kind, symbol: kind.symbol(for: name, part: part),
+                                        level: min(1, max(0, Double(capacity) / Double(maximum))),
+                                        charging: item["Is Charging"] as? Bool ?? (item["Power Source State"] as? String == "AC Power"),
+                                        warnLevel: Double(item["Low Warn Level"] as? Int ?? 20) / 100,
+                                        connection: transport.contains("bluetooth") ? "Bluetooth" : transport.contains("usb") ? "USB" : "",
+                                        part: part)
+            let group = item["Group Identifier"] as? String ?? id
+            if !groups.contains(group) { groups.append(group) }
+            // A pair as Apple's Batteries widget shows it: left, right, then the case.
+            let rank = part == .left ? 0 : part == .right ? 1 : kind == .earbudsCase ? 3 : 2
+            return (battery, groups.firstIndex(of: group) ?? 0, rank)
         }
+        return found.enumerated().sorted { a, b in
+            (a.element.group, a.element.rank, a.offset) < (b.element.group, b.element.rank, b.offset)
+        }.map(\.element.battery)
     }
 
     private static func controllers() -> [DeviceBattery] {

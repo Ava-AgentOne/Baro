@@ -61,7 +61,7 @@ enum SelfTest {
         // can hold its owner's).
         let devices = DeviceBatteries.read()
         print("Devices " + (devices.isEmpty ? "none with a battery" : devices.map { device in
-            "\(device.kind.rawValue) \(Format.percent(device.level))" + (device.charging ? " charging" : "")
+            "\(device.label) \(Format.percent(device.level))" + (device.charging ? " charging" : "")
                 + (device.connection.isEmpty ? "" : " (\(device.connection))")
         }.joined(separator: "; ")))
 
@@ -340,6 +340,20 @@ enum SelfTest {
         devicesModule.showSample([device("mouse", "Magic Mouse", .mouse, 0.64), device("keyboard", "Magic Keyboard", .keyboard, 0.18),
                                   device("controller", "Wireless Controller", .controller, 0.40, charging: true)])
         renderPanel(DevicesPanelView(module: devicesModule), name: "devices-panel", folder: folder)
+
+        // The same panel with a pair of earbuds apart (2026-12-16): left, right and the case, under one
+        // long made-up name, so the panel widens.
+        let pairModule = DevicesModule()
+        func part(_ id: String, _ kind: DeviceKind, _ side: DevicePart?, _ level: Double, charging: Bool) -> DeviceBattery {
+            let name = kind == .earbudsCase ? "Travel Kit AirPods Pro Case" : "Travel Kit AirPods Pro"
+            return DeviceBattery(id: id, name: name, kind: kind, symbol: kind.symbol(for: name, part: side), level: level,
+                                 charging: charging, warnLevel: kind == .earbudsCase ? 0.25 : 0.2, connection: "Bluetooth",
+                                 part: side)
+        }
+        pairModule.showSample([part("left", .headphones, .left, 0.80, charging: true),
+                               part("right", .headphones, .right, 0.63, charging: false),
+                               part("case", .earbudsCase, nil, 0.27, charging: true)])
+        renderPanel(DevicesPanelView(module: pairModule), name: "devices-panel-pair", folder: folder)
 
         // Each panel again with the pointer resting on its graph (2026-12-07): the reading under it,
         // and its time.
